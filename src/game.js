@@ -1,6 +1,6 @@
 let S = null, G = null, ui = null, frames = 0; const SAVEKEY = 'holdfast-save-1', rnd = n => Math.random() * n, hyp = Math.hypot, T0 = () => frames / 60, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), hash = (x, z) => { const q = Math.sin(x * 127.1 + z * 311.7) * 43758.5453; return q - Math.floor(q); };
 const TW = 40, TH = 66, W = TW * 16, H = TH * 16, at = (x, z) => z * TW + x, tileAt = (x, z) => at(clamp(x >> 4, 0, TW - 1), clamp(z >> 4, 0, TH - 1)), mid = i => [i % TW * 16 + 8, (i / TW | 0) * 16 + 8];
-const RIVER = 30, HALL = { x: 320, z: 848, w: 96, d: 64 }, YARD = [168, 756], BELL = [408, 820], CAMP = [320, 176], CAGE = [408, 200], FIRE = [320, 172], HOMES = [[176, 856], [472, 752], [144, 944]], TENTS = [[232, 116], [408, 116], [232, 196]], FARM = [27, 52, 8, 6];
+const RIVER = 30, HALL = { x: 320, z: 848, w: 96, d: 64 }, YARD = [168, 756], BELL = [408, 820], CAGE = [408, 200], FIRE = [320, 172], HOMES = [[176, 856], [472, 752], [144, 944]], TENTS = [[232, 116], [408, 116], [232, 196]], FARM = [27, 52, 8, 6];
 const PIECE = { wall: { n: 'Wall', wood: 2, hp: 130 }, gate: { n: 'Gate', wood: 4, hp: 150 }, spikes: { n: 'Spikes', wood: 3, hp: 90 }, tower: { n: 'Tower', wood: 8, stone: 4, hp: 180 }, stone: { n: 'Stone wall', wood: 0, stone: 3, hp: 340 } }, PK = Object.keys(PIECE);
 const KIND = {
   spear: { hp: 70, dmg: 6, r: 28, wind: 20, rec: 22, cd: 26, sp: 1.15 }, bow: { hp: 45, dmg: 5, r: 150, wind: 26, rec: 14, cd: 60, sp: 1.15, shoot: 1 },

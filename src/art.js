@@ -2,7 +2,7 @@ const C = { k: '#2a2233', w: '#f6f0e2', m: '#b9c2cf', M: '#7a8599', r: '#d94a43'
 const ICON = {
   wood: ["...........", "........yy.", "......nnyy.", "....nnnnn..", "..nnnnNn...", ".yynnNn....", ".yynn......"], stone: ["....mmm....", "..mmwmmm...", ".mwmmmmMm..", ".mmmmmMMM..", "..MMMMMM..."], food: [".....y.....", "...y.y.y...", "...yyyyy...", "....yYy....", "...yyYyy...", ".....Y.....", ".....n.....", ".....n....."]
 };
-const noise2 = (a, b, t = .5) => () => sr() < t ? hx(a) : hx(b), mix = (...a) => () => { const c = a[sr() * a.length | 0]; return c ? hx(c) : 0; };
+const mix = (...a) => () => { const c = a[sr() * a.length | 0]; return c ? hx(c) : 0; };
 const BODY = {
   head(L) {
     const v = vox(16, 18, 16), sk = L.glow ? '#ffe6d2' : '#f0c19c', H = L.hair; box(v, 3, 1, 3, 10, 9, 10, sk); for (const [x, z] of [[3, 3], [12, 3], [3, 12], [12, 12]]) { box(v, x, 1, z, 1, 9, 1, 0); }
