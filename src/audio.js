@@ -21,6 +21,11 @@ const TUNES = {
     B: { chords: 'Am D G C Am B Em E7', harm: '01232321', bass: '0---2---', drum: 'k...h...|k..h..h.', lead: 'c5 - - b4 a4 - e4 -|f#4 - a4 - d5 - c5 -|b4 - - a4 g4 - d4 -|e4 - g4 - c5 - - -|e5 - - d5 c5 - a4 -|d#5 - - c#5 b4 - f#4 -|g4 - - - b4 - - -|e5 - - - d5 - - -' },
     C: { chords: 'C D Bm Em C D G B', harm: '0-2-1-2-', bass: '0---3-2-', drum: 'k.h...h.', lead: 'g4 - c5 - e5 - g5 -|f#5 - - e5 d5 - a4 -|d5 - - b4 f#4 - b4 -|g4 - - - e4 - - -|e5 - d5 - c5 - g4 -|a4 - c5 - f#5 - e5 -|d5 - - - b4 - g4 -|f#4 - - - b4 - - -' }
   },
+  siege: {
+    key: 'Dm', bpm: 112, form: 'A A B', echo: .2, lead: { duty: .5, vol: .055, dec: .3, sus: .6, vib: 8 }, harm: { duty: .125, vol: .036, dec: .08, sus: .15 }, bass: { vol: .17, dec: .2, sus: .5 },
+    A: { chords: 'Dm Dm Bb C Dm Dm Gm A', harm: '0.202.20', bass: '0--00-0.', drum: 't..kt.k.t..kt.ks', lead: 'd5 - - - a4 - - -|d5 - e5 - f5 - - -|d5 - - - bb4 - - -|c5 - - - g4 - - -|d5 - - - a4 - - -|f5 - g5 - a5 - - -|g5 - f5 - d5 - bb4 -|a4 - - - c#5 - . .' },
+    B: { chords: 'F C Gm Dm Bb F Gm A', harm: '01210121', bass: '0-0-0-0.', drum: 'k.t.s.t.k.t.s.tt', lead: 'a5 - - g5 f5 - c5 -|g5 - - f5 e5 - - -|bb4 - d5 - g5 - - -|f5 - - e5 d5 - - -|d5 - f5 - bb5 - - -|a5 - - g5 f5 - - -|g5 - f5 - e5 - d5 -|c#5 - - - e5 - . .' }
+  },
   battle: {
     key: 'Em', bpm: 138, form: 'A B A C', echo: .14, lead: { duty: .25, vol: .06, dec: .18, sus: .5, vib: 7 }, harm: { duty: .125, vol: .034, dec: .07, sus: .15 }, bass: { vol: .16, dec: .14, sus: .4 },
     A: { chords: 'Em Em C D Em Em C B', harm: '02120212', bass: '0.00.0.0', drum: 'k.hkt.h.k.k.s.h.', lead: 'e5 - - b4 e5 - f#5 g5|f#5 - e5 - b4 - . .|c5 - - g4 c5 - d5 e5|d5 - - - a4 - . .|e5 - - b4 e5 - f#5 g5|a5 - g5 - e5 - b4 -|c5 - e5 - g5 - e5 -|d#5 - - - f#5 - . .' },
