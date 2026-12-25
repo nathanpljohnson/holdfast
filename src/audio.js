@@ -235,6 +235,7 @@ const AUDIO = (() => {
     die: () => arp(.25, 'e4 c4 a3 f3 d3', .17, .34, .11),
     tell: () => tone(.25, 990, .1, .2, { to: 1175 }),
     charge: () => tone('sawtooth', 110, .38, .11, { to: 280, attack: .1 }),
+    shot: () => { noise(.13, .3, 700); noise(.3, .08, 300); },
     spit: () => { noise(.05, .1, 1500); tone(.5, 520, .13, .13, { to: 170 }); },
     zap: () => { tone('sawtooth', 1200, .16, .13, { to: 1800 }); tone(.125, 640, .13, .09, { to: 2100 }); },
     cut: () => noise(.08, .14, vary(4200), { to: 1800, type: 'bandpass' }),
