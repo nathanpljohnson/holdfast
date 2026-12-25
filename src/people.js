@@ -81,7 +81,7 @@ function chat(m) {
   const g = m.grief, I = g ? `I keep saving a seat for ${g}.` : siege() ? ['It\'s quiet. I hate when it\'s quiet.', 'If I go down out there, you\'ll come, right?', 'Big one next. I can feel it in my teeth.'][m.n.length % 3] : loyal(m) ? ['Whatever it is, I\'m in.', 'I told my family about you. Well, I told a tree. Same thing.', 'You look tired. Sit.'][m.n.length % 3] : [`What do I care about? ${CARE[w.c][0].toUpperCase() + CARE[w.c].slice(1)}, mostly.`, 'Pass the bread.', 'My boots are wet. They\'re always wet.'][(m.n.length + S.raid) % 3]; say([N + I], sit);
 }
 function die(m) {
-  S.men = S.men.filter(q => q !== m); S.grave.push({ n: m.n, r: S.raid }); (S.mourn = S.mourn || []).push(m.n); const t = who(m.n).tie, k = S.men.find(q => q.n === t); if (k) k.grief = m.n; toast(`${m.n} is gone.`, 260); sfx('die');
+  S.men = S.men.filter(q => q !== m); if (S.R) S.R.fam.kids = S.R.fam.kids.filter(k => k.n !== m.n); S.grave.push({ n: m.n, r: S.raid }); (S.mourn = S.mourn || []).push(m.n); const t = who(m.n).tie, k = S.men.find(q => q.n === t); if (k) k.grief = m.n; toast(`${m.n} is gone.`, 260); sfx('die');
 }
 function mourn() {
   const L = S.mourn, k = S.men.find(m => m.grief && L.includes(m.grief)), v = S.men.find(m => m !== k && !m.go), n = L.join(' and '); S.mourn = null;
