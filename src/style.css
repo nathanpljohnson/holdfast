@@ -36,3 +36,4 @@ button{font:inherit;font-weight:700;color:#fff8e6;touch-action:manipulation}img{
 .bar[hidden]{display:none}
 #toast{z-index:5}#hud [data-b=lab]{top:104px;z-index:6;background:rgba(200,85,61,.75)}#note{width:100%;margin-top:10px;padding:10px;border:2px solid #cfae84;border-radius:12px;background:#fffaf0;color:#3d2a2c;font:16px/1.4 ui-monospace,Menlo,monospace;resize:none;-webkit-user-select:text;user-select:text;touch-action:pan-y;flex:none}
 #hud:has([data-b=lab]:not([hidden]))~#toast{top:calc(env(safe-area-inset-top) + 164px)}
+#edge{position:fixed;width:26px;height:26px;margin:-13px;pointer-events:none;background:#e2553f;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);filter:drop-shadow(0 0 3px #000)}
