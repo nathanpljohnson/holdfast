@@ -6,8 +6,9 @@ function eraFix() {
   const swapIn = (k, old) => { if (S.weps.includes(k)) return; S.weps = [...S.weps.filter(w => !old.includes(w)), k]; S.wep = k; if (G) G.gain = [k, 330]; }; if (e && knows('match') && !S.weps.includes('rep')) swapIn('gun', ['bow']); if (e > 1 && knows('repeat')) swapIn('rep', ['bow', 'gun']); skyFix();
 }
 const bigGun = () => !!(S.R && era()), ourGun = () => bigGun() && knows('cannon');
+function eraOff() { for (const h of HK) HOUSE[h].fight = FIGHT0[h]; PIECE.cata.n = NAME0[0]; KIND.cat.name = NAME0[1]; Object.assign(KIND.musk, MUSK0); }
 function landing(h, L, g) {
-  const spare = r => { const o = prov(r).o; return o !== 'us' && o !== h && (S.R.end || (r !== 'high' && HOUSE[o] && HOUSE[o].seat !== r && held2(o).length > 1)); }, any = LANDS.filter(r => !overSea(r)), got = [...new Set([...L, ...any])].filter(spare).slice(0, 3); if (!got.length) { const r = [...L, ...any].find(q => prov(q).o === 'us' && !heirs().some(k => k.land === q)); if (r) got.push(r); }
+  const spare = r => { const o = prov(r).o; return o !== 'us' && o !== h && (S.R.end || (r !== 'high' && HOUSE[o] && HOUSE[o].seat !== r && held2(o).length > 1)); }, any = LANDS.filter(r => !overSea(r)), all = [...new Set([...L, ...any])].filter(spare), foe2 = all.filter(r => !house(prov(r).o) || !['ally', 'vassal'].includes(house(prov(r).o).st)), got = (foe2.length ? foe2 : all).slice(0, 3); if (!got.length) { const r = [...L, ...any].find(q => prov(q).o === 'us' && !heirs().some(k => k.land === q)); if (r) got.push(r); }
   got.forEach((r, i) => { if (prov(r).gov) dropGov(r); seize(r, h); prov(r).g = Math.round((g + 5 * i) * hd().more); prov(r).fort = Math.max(2, prov(r).fort); if (S.R.fog) reveal(r, 1); }); return got.map(r => RG[r].n).join(', ').replace(/, ([^,]*)$/, ' and $1');
 }
 function newEra() {
