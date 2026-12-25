@@ -2,7 +2,7 @@ import hashlib, json, re, struct, zlib
 from pathlib import Path
 R = Path(__file__).parent; src, dist = R / 'src', R / 'dist'; dist.mkdir(exist_ok=True)
 rd = lambda n: '\n'.join(l.strip() for l in (src / n).read_text().split('\n') if l.strip() and not l.strip().startswith('//'))
-html = rd('index.html').replace('/*CSS*/', rd('style.css')).replace('/*JS*/', '\n'.join(rd(n + '.js') for n in ['audio', 'gl', 'art', 'game', 'lords', 'people', 'folk', 'build', 'war', 'realm', 'learn', 'world', 'court', 'scout', 'field', 'city', 'crowd', 'kin', 'era', 'steam', 'fx', 'show', 'view', 'table', 'ui']))
+html = rd('index.html').replace('/*CSS*/', rd('style.css')).replace('/*JS*/', '\n'.join(rd(n + '.js') for n in ['audio', 'gl', 'art', 'game', 'lords', 'people', 'folk', 'build', 'war', 'realm', 'learn', 'world', 'court', 'scout', 'field', 'city', 'crowd', 'kin', 'era', 'steam', 'sky', 'fx', 'show', 'view', 'table', 'ui']))
 fns = [f for p in src.glob('*.js') for f in re.findall(r'^(?:async )?function (\w+)', p.read_text(), re.M)]; dup = {f for f in fns if fns.count(f) > 1}; assert not dup, f'defined twice: {dup}'
 (dist / 'index.html').write_text(html)
 (dist / 'manifest.json').write_text(json.dumps({'name': 'Holdfast', 'short_name': 'Holdfast', 'start_url': './', 'display': 'standalone', 'background_color': '#1b1620', 'theme_color': '#1b1620', 'icons': [{'src': 'icon.png', 'sizes': '180x180', 'type': 'image/png'}]}))

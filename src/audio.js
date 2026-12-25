@@ -236,6 +236,7 @@ const AUDIO = (() => {
     tell: () => tone(.25, 990, .1, .2, { to: 1175 }),
     charge: () => tone('sawtooth', 110, .38, .11, { to: 280, attack: .1 }),
     shot: () => { noise(.13, .3, 700); noise(.3, .08, 300); },
+    engine: () => { tone('sawtooth', 92, 1.6, .05); tone('sawtooth', 97, 1.6, .05); },
     whistle: () => { tone(.5, 740, .5, .1); tone(.5, 932, .5, .08); },
     spit: () => { noise(.05, .1, 1500); tone(.5, 520, .13, .13, { to: 170 }); },
     zap: () => { tone('sawtooth', 1200, .16, .13, { to: 1800 }); tone(.125, 640, .13, .09, { to: 2100 }); },
