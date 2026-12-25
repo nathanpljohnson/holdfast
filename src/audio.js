@@ -1,5 +1,5 @@
 let musicTone = null;
-let AC, sound = localStorage.getItem('holdfast-sound') !== 'off';
+let AC, sound = true; try { sound = localStorage.getItem('holdfast-sound') !== 'off'; } catch (e) {}
 
 // Song notation. A tune plays its sections in the order given by `form`.
 //   chords: one per bar, or two joined by a comma to split the bar. "G/B" puts B in the bass.
