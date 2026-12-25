@@ -73,7 +73,7 @@ function mount() { const p = G.p, h = G.horse; if (!h) return; p.ride = 1; p.x =
 function unseat() { const p = G.p; if (!p.ride) return; p.ride = 0; Object.assign(G.horse, { x: p.x, z: p.z, yaw: p.yaw, flee: hot() ? 1 : 0 }); }
 function horseTick() {
   const p = G.p, h = G.horse; if (!h) return; if (p.ride) { h.x = p.x; h.z = p.z; h.yaw = p.yaw; h.go = p.go; h.walk = p.walk * .7; if (p.go > .6 && p.st !== 'down') for (const u of foes()) if (hyp(u.x - p.x, u.z - p.z) < 17 && !(u.tr > G.t) && !KIND[u.k].s) { u.tr = G.t + 80; did('trample'); hurt(u, 12 * (1 + perk('rider')), p.x, p.z, { hero: 1, heavy: 1, kb: 5 }); sfx('hit'); G.shake = 4; } return; }
-  h.go = (h.go || 0) * .8; if (h.flee) { const [x, z] = G.land ? [350, 1010] : [440, 940]; if (hyp(h.x - x, h.z - z) < 6) h.flee = 0; else { const d = hyp(x - h.x, z - h.z); h.yaw = Math.atan2(x - h.x, z - h.z); h.x += (x - h.x) / d * 2.6; h.z += (z - h.z) / d * 2.6; h.go = 1; h.walk = (h.walk || 0) + .3; } }
+  h.go = (h.go || 0) * .8; if (h.flee) { const [x, z] = G.land ? [350, 1010 + south()] : [440, 940]; if (hyp(h.x - x, h.z - z) < 6) h.flee = 0; else { const d = hyp(x - h.x, z - h.z); h.yaw = Math.atan2(x - h.x, z - h.z); h.x += (x - h.x) / d * 2.6; h.z += (z - h.z) / d * 2.6; h.go = 1; h.walk = (h.walk || 0) + .3; } }
 }
 
 const inTrap = u => { const t = S.plan; return t.t === 'ice' ? Math.abs(u.z - 496) < 24 && Math.abs(u.x - t.x) < 104 && Math.abs(u.x - 320) > 32 : hyp(u.x - t.x, u.z - t.z) < (t.t === 'amb' ? 120 : 60); }, trapReady = () => G.raid && S.plan && !S.plan.used && foes().some(inTrap);
@@ -112,7 +112,7 @@ function folkTick() {
 }
 function folkSpot() {
   const p = G.p, near = (q, r) => hyp(p.x - q[0], p.z - q[1]) < r, h = G.horse; if (!up(p) || G.duel) return null; const calm = !hot(); if (p.ride && !calm) return ['Leap', roll]; if (h && !p.ride && !h.flee && near([h.x, h.z], 26) && (G.land || !calm)) return ['Ride', mount]; if (!calm) return null;
-  if (G.land) return G.land === 'harrow' && !foes().length && near([320, 292], 48) ? ['Search', search] : p.ride && p.z <= 1000 ? ['Get off', unseat] : null; if (G.envoy && !G.envoy.leave && near([G.envoy.x, G.envoy.z], 34)) return null;
+  if (G.land) return G.land === 'harrow' && !foes().length && near([320, 292], 48) ? ['Search', search] : p.ride && p.z <= 1000 + south() ? ['Get off', unseat] : null; if (G.envoy && !G.envoy.leave && near([G.envoy.x, G.envoy.z], 34)) return null;
   if (waiting() && near([320, 1024], 42)) return ['Welcome', welcome]; if (near(PIT, 38)) return ['Sit', () => { unseat(); sit(); }]; if (near(WREN, 25)) return ['Talk', wrenTalk]; if (near(TABLE, 30) || near(YARD, 40) || near(BELL, 32)) return null; for (const t of S.town) if (near(door(t), 24)) { if (t[0] === 'smithy') return ['Forge', forge]; if (t[0] === 'inn') return ['Drink', drink]; if (t[0] === 'barracks') return ['Soldiers', () => openRealm('army')]; if (t[0] === 'library') return ['Learn', () => openRealm('learn')]; if (t[0] === 'market') return ['Trade', trade]; if (t[0] === 'gaol' && S.R) return ['Gaol', () => openRealm('court', 'jail')]; }
   if (h && !p.ride && near([h.x, h.z], 26)) return ['Ride', mount]; return p.ride ? ['Get off', unseat] : null;
 }
