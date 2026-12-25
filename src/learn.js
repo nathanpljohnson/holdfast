@@ -65,7 +65,7 @@ function toll(o, L) { if (!L || !L.length) return 0; const T = heads(o), f = L.f
 
 const PERK = {
   heart: ['Thick skin', '25 more health', 3], edge: ['Sharp edge', 'You hit 12% harder', 3], quick: ['Quick wrist', 'Faster swings', 1], reach: ['Long arm', 'You reach further', 1], leech: ['Second breath', 'Every third hit gives back a little health', 1], fury: ['Hot blood', 'Your special move fills twice as fast', 1], voice: ['Loud voice', 'Everyone fights 12% better near you', 2], wind: ['Light feet', 'You can roll again right away', 1], rise: ['Not yet', 'Once a fight, you get straight back up', 1], rider: ['Born in the saddle', 'Riding someone down hurts twice as much', 1]
-}, perk = k => S.perk && S.perk[k] || 0, heroMax = () => 100 + 25 * perk('heart') + (knows('plate') ? 30 : 0), nextLv = () => 14 + 12 * (S.lv || 0);
+}, perk = k => S.perk && S.perk[k] || 0, heroMax = () => 100 + 25 * perk('heart') + (knows('plate') ? 30 : 0) + (isT('brave') ? 20 : 0) - (isT('frail') ? 15 : 0), nextLv = () => 14 + 12 * (S.lv || 0);
 function earn(n) { S.xp = (S.xp || 0) + n; }
 function levelUp() {
   if ((S.xp || 0) < nextLv()) return 0; const L = Object.keys(PERK).filter(k => perk(k) < PERK[k][2]); if (!L.length) { S.xp = 0; return 0; } const three = []; let q = S.lv * 7 + 3; while (three.length < Math.min(3, L.length)) { const k = L[q % L.length]; if (!three.includes(k)) three.push(k); q += 3 + (q % 2); if (q > 9999) break; if (q > 200) for (const z of L) if (three.length < 3 && !three.includes(z)) three.push(z); }
