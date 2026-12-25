@@ -1,0 +1,20 @@
+import hashlib, json, struct, zlib
+from pathlib import Path
+R = Path(__file__).parent; src, dist = R / 'src', R / 'dist'; dist.mkdir(exist_ok=True)
+rd = lambda n: (src / n).read_text()
+html = rd('index.html').replace('/*CSS*/', rd('style.css')).replace('/*JS*/', '\n'.join(rd(n + '.js') for n in ['audio', 'gl', 'art', 'game', 'view', 'ui']))
+(dist / 'index.html').write_text(html)
+(dist / 'manifest.json').write_text(json.dumps({'name': 'Holdfast', 'short_name': 'Holdfast', 'start_url': './', 'display': 'standalone', 'background_color': '#1b1620', 'theme_color': '#1b1620', 'icons': [{'src': 'icon.png', 'sizes': '180x180', 'type': 'image/png'}]}))
+ver = hashlib.sha256(html.encode()).hexdigest()[:10]
+(dist / 'sw.js').write_text("const V='holdfast-%s';\nself.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(['./','index.html','manifest.json','icon.png'])).then(()=>self.skipWaiting())));\nself.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('holdfast-')&&n!==V).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));\nself.addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));});\n" % ver)
+art = ['.....mm.....', '.....wm.....', '.....wm.....', '.....wm.....', '.....wm.....', '.....wm.....', '.....wm.....', '...yyyyyy...', '...yYYYYy...', '.....nn.....', '.....nn.....', '.....yy.....']
+pal = {'m': '#b9c2cf', 'w': '#f6f0e2', 'y': '#f6d365', 'Y': '#c99a35', 'n': '#8a5a3c'}; hx = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)); N, k = 180, 12
+px = [[hx('#c8553d') if y < 126 else hx('#4a2f3a') if (y // 10) % 2 else hx('#5a3a44') for _ in range(N)] for y in range(N)]
+for j, r in enumerate(art):
+    for i, c in enumerate(r):
+        if c != '.':
+            for a in range(k):
+                for b in range(k): px[18 + j * k + a][18 + i * k + b] = hx(pal[c])
+raw = b''.join(b'\0' + bytes(v for p in r for v in p) for r in px); ch = lambda t, d: struct.pack('>I', len(d)) + t + d + struct.pack('>I', zlib.crc32(t + d))
+(dist / 'icon.png').write_bytes(b'\x89PNG\r\n\x1a\n' + ch(b'IHDR', struct.pack('>IIBBBBB', N, N, 8, 2, 0, 0, 0)) + ch(b'IDAT', zlib.compress(raw)) + ch(b'IEND', b''))
+print('built', len(html), 'bytes', ver)
