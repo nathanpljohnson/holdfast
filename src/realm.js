@@ -12,7 +12,7 @@ const landOpts = () => LK.filter(k => S.won && (lord(k).out || lord(k).kneel)).m
 function outMenu() { const l = G.out, n = S.men.filter(m => m.at === l).length; ui = { k: 'menu', title: placeN(l), text: `${n} on guard here. ${ODDS[odds(l, 0)]}`, opts: [['Go home', () => goOut(null)], ['Choose who stays', guard, { sub: 'They guard this place while you\'re gone.' }], ['Bring on the raid', () => { ui = null; ring(); }], ['Close', () => { ui = null; }]] }; }
 function guard() { const l = G.out, L = S.men.filter(here); ui = { k: 'menu', shop: 'guard', title: 'Who stays?', text: `${S.men.filter(m => m.at === l).length} staying. The rest travel with you.`, opts: [...L.map(m => [`${m.at === l ? '★ ' : ''}${m.n}`, () => { if (m.at === l) delete m.at; else m.at = l; save(); guard(); }, { sub: `${m.at === l ? 'Stays here' : 'Comes with you'}. ${m.k === 'bow' ? 'Archer' : 'Fighter'}, level ${level(m)}.` }]), ['Done', () => { ui = null; }]] }; }
 function outSpot() { const p = G.p; if (hyp(p.x - OTABLE[0], p.z - OTABLE[1]) < 32) return S.R ? ['Map', march] : ['Table', outMenu]; if (p.z > 1000) return ['Go home', () => goOut(null)]; return ['Build', startBuild]; }
-function outFolk() { for (let i = 0; i < 3; i++) { const at = [[250, 296], [360, 310], [280, 380]][i]; G.work.push({ v: 1, look: 'work' + i, x: at[0], z: at[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 50, spot: null, at }); } }
+function outFolk() { for (let i = 0; i < 3; i++) { const at = [[250, 296], [360, 310], [280, 380]][i]; G.work.push({ v: 1, look: 'work' + i, x: at[0], z: at[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 50, spot: null, at }); } cityFolk(G.out); }
 
 function drums() {
   if (S.R && !S.run) return 0;
