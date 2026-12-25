@@ -49,7 +49,7 @@ function setup(land = null, ram = 0, out = null) {
   if (!S.won) GUARD.forEach(([k, x, z], i) => { if (!S.dead.includes(i)) G.u.push(foe(k, x, z, { home: [x, z], gi: i })); });
   for (let i = 0; i < 3; i++) G.work.push({ look: 'work' + i, x: 480 + i * 24, z: 870 + i * 12, yaw: 0, walk: 0, go: 0, st: 0, n: i * 150, spot: null }); addFolk(); replan(); callEnvoy();
 }
-function save() { if (!S || !G || titleOn || G.raid || G.trip) return; if (!G.land) seat().b = [...B].map(([i, b]) => [i, b.k, Math.round(b.hp)]); try { localStorage.setItem(SAVEKEY, JSON.stringify(S)); } catch (e) {} }
+function save() { if (!S || !G || LAB || titleOn || G.raid || G.trip) return; if (!G.land) seat().b = [...B].map(([i, b]) => [i, b.k, Math.round(b.hp)]); try { localStorage.setItem(SAVEKEY, JSON.stringify(S)); } catch (e) {} }
 function stored() { try { const s = JSON.parse(localStorage.getItem(SAVEKEY)); return s && s.v === 1 ? upgrade(s) : null; } catch (e) { return null; } }
 const toast = (t, n = 170) => { G.toast = { t, n }; }, card = (a, b) => { G.card = { t: 250, a, b }; }, say = (lines, then, opts) => { ui = { k: 'say', lines: S && S.R && S.R.hd ? lines.map(renew) : lines, i: 0, then, opts, at: frames }; }, float = (s, x, y, z) => { G.fx.push({ s, x, y, z, t: 50 }); }, hint = (k, t) => { if (!S.hint[k]) { S.hint[k] = 1; toast(t, 330); } };
 function bits(x, y, z, n, c, v = 1.6, em = 0) { if (G.bits.length > 260) return; for (let i = 0; i < n; i++) G.bits.push({ x, y, z, vx: (rnd(2) - 1) * v, vy: rnd(2) + .8, vz: (rnd(2) - 1) * v, t: 24 + rnd(22), c: Array.isArray(c) ? c[rnd(c.length) | 0] : c, s: 1.2 + rnd(1.8), em }); }

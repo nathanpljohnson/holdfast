@@ -25,17 +25,17 @@ const TECH = {
   muster: { n: 'The long muster', a: 3, c: 34, d: 'A fourth company. Companies fight 15% better.', b: 'Hold 7 lands', w: () => mine().length > 6 },
   realm: { n: 'One realm', a: 3, c: 36, d: 'Every land you hold sends half as much again.', b: 'Have a child, or two allies', w: () => S.R && (S.R.fam.kids.length > 0 || Object.keys(S.R.h).filter(k => S.R.h[k].st === 'ally').length > 1) },
   match: { n: 'Hand guns', a: 4, c: 34, d: 'Carry a long gun yourself. Train gunners. Build a powder mill.', b: 'Beat 6 gunners', w: () => done2('k_musk', 6) },
-  cannon: { n: 'Cannon', a: 4, c: 44, d: 'Train cannon crews. Catapults at home become cannon.', b: 'Have 40 iron', w: () => S.iron > 39 },
-  earth: { n: 'Earth walls', a: 4, c: 40, d: 'All your walls are 30% stronger, and your lands are 20% harder to take.', b: 'Hold off 6 attacks', w: () => done2('held', 6) },
-  press: { n: 'Printing press', a: 4, c: 40, d: 'You learn half as much again every season.', b: 'Have a level 2 library', w: () => LV('library') > 1 },
-  rail: { n: 'Railways', a: 5, c: 46, d: 'Trips between friendly lands take a third as long. Dig coal pits.', b: 'Hold 8 lands', w: () => mine().length > 7 },
-  repeat: { n: 'Repeating guns', a: 5, c: 54, d: 'Carry a repeater yourself. Train repeater crews.', b: 'Beat 25 gunners', w: () => done2('k_musk', 25) },
-  trench: { n: 'Trenches', a: 5, c: 50, d: 'Your lands are 25% harder to take, and companies lose fewer people.', b: 'Hold off 12 attacks', w: () => done2('held', 12) },
-  crawler: { n: 'Land crawlers', a: 5, c: 64, d: 'Train crawlers: iron boxes that drive through walls.', b: 'Break 12 gates', w: () => done2('gate', 12) },
-  wing: { n: 'Wings', a: 6, c: 60, d: 'Build an airfield and an oil well. Fly past the edge of the map. You and your scouts travel much faster.', b: 'Hold 10 lands', w: () => mine().length > 9 },
-  bombs: { n: 'Bombing runs', a: 6, c: 68, d: 'Call your planes into a battle. A better airfield means more runs.', b: 'Have an airfield', w: () => LV('airfield') > 0 },
-  skygun: { n: 'Sky guns', a: 6, c: 60, d: 'Your soldiers shoot at planes, and your lands are 20% harder to take.', b: 'Bring down 3 planes', w: () => done2('plane', 3) },
-  radio: { n: 'Radio', a: 6, c: 64, d: 'Your companies hear orders at once. They fight 12% better.', b: 'Beat 14 commanders', w: () => done2('chief', 14) }
+  cannon: { n: 'Cannon', a: 4, c: 60, d: 'Train cannon crews. Catapults at home become cannon.', b: 'Have 40 iron', w: () => S.iron > 39 },
+  earth: { n: 'Earth walls', a: 4, c: 56, d: 'All your walls are 30% stronger, and your lands are 20% harder to take.', b: 'Hold off 6 attacks', w: () => done2('held', 6) },
+  press: { n: 'Printing press', a: 4, c: 56, d: 'You learn half as much again every season.', b: 'Have a level 2 library', w: () => LV('library') > 1 },
+  rail: { n: 'Railways', a: 5, c: 60, d: 'Trips between friendly lands take a third as long. Dig coal pits.', b: 'Hold 8 lands', w: () => mine().length > 7 },
+  repeat: { n: 'Repeating guns', a: 5, c: 75, d: 'Carry a repeater yourself. Train repeater crews.', b: 'Beat 25 gunners', w: () => done2('k_musk', 25) },
+  trench: { n: 'Trenches', a: 5, c: 75, d: 'Your lands are 25% harder to take, and companies lose fewer people.', b: 'Hold off 12 attacks', w: () => done2('held', 12) },
+  crawler: { n: 'Land crawlers', a: 5, c: 95, d: 'Train crawlers: iron boxes that drive through walls.', b: 'Break 12 gates', w: () => done2('gate', 12) },
+  wing: { n: 'Wings', a: 6, c: 80, d: 'Build an airfield and an oil well. Fly past the edge of the map. You and your scouts travel much faster.', b: 'Hold 10 lands', w: () => mine().length > 9 },
+  bombs: { n: 'Bombing runs', a: 6, c: 110, d: 'Call your planes into a battle. A better airfield means more runs.', b: 'Have an airfield', w: () => LV('airfield') > 0 },
+  skygun: { n: 'Sky guns', a: 6, c: 95, d: 'Your soldiers shoot at planes, and your lands are 20% harder to take.', b: 'Bring down 3 planes', w: () => done2('plane', 3) },
+  radio: { n: 'Radio', a: 6, c: 105, d: 'Your companies hear orders at once. They fight 12% better.', b: 'Beat 14 commanders', w: () => done2('chief', 14) }
 }, knows = k => !!(S.tech && S.tech[k]), ageOf = () => { let a = 0; while (a < 3 + (S.R ? era() : 0) && Object.keys(TECH).filter(k => TECH[k].a === a && knows(k)).length > (a ? 2 : 1)) a++; return a; }, price2 = k => TECH[k].w() ? Math.ceil(TECH[k].c / 2) : TECH[k].c;
 function study(k) { const c = price2(k); if (knows(k) || TECH[k].a > ageOf() || S.learn < c) return 0; const a = ageOf(); S.learn -= c; S.tech[k] = 1; if (S.R) eraFix(); sfx('level'); if (ageOf() > a) card(`The age of ${AGES[ageOf()].toLowerCase()}`, 'New things to learn'); else toast(`${TECH[k].n}. ${TECH[k].d}`, 330); save(); return 1; }
 
