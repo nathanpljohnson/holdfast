@@ -9,22 +9,25 @@ function raise(L) {
     if (S.wood + R.wood < P.wood || S.stone + (R.stone || 0) < (P.stone || 0)) { const rock = S.wood + R.wood >= P.wood; why = rock ? 'Not enough stone. Follow the arrow to a rock and swing at it.' : 'Not enough wood. Follow the arrow to a tree and swing at it.'; seek(rock); break; }
     if (o) pull(i); S.wood -= P.wood; S.stone -= P.stone || 0; const [x, z] = mid(i); B.set(i, { k, hp: hpOf(k), born: 14 }); bits(x, 4, z, 10, ['#d9b27c', '#c9b184']); n++;
   }
-  if (n) { replan(); aside(); sfx('axe'); G.shake = 2; save(); } if (why) toast(why);
+  if (n) { G.undo = []; replan(); aside(); sfx('axe'); G.shake = 2; save(); } if (why) toast(why);
 }
-function clear(L) { const D = L.filter(i => B.has(i) && !B.get(i).e); if (!D.length) return; D.forEach(pull); replan(); sfx('door'); save(); }
+function clear(L) { const D = L.filter(i => B.has(i) && !B.get(i).e); if (!D.length) return; G.undo = []; D.forEach(pull); replan(); sfx('door'); save(); }
 function row(a, b) { const x = b % TW - a % TW, z = (b / TW | 0) - (a / TW | 0), h = Math.abs(x) >= Math.abs(z), n = h ? x : z; return Array.from({ length: Math.abs(n) + 1 }, (_, i) => a + Math.sign(n) * i * (h ? 1 : TW)); }
 function sketch(L) { const h = L.length === 1 ? houseAt(L[0]) : -1; if (h >= 0) return houseMenu(h); if (G.raze) { if (L.length === 1 && ST[L[0]] === 1) toast('This one has to stay.'); clear(L); } else raise(L); }
-function endSite() { G.site = 0; G.lift = -1; G.redo = 0; G.aim = null; }
+function endSite() { G.site = 0; G.lift = -1; G.redo = G.cat = 0; G.aim = null; }
 function houseMenu(h) {
-  const t = S.town[h], [n, c] = SITE[t[0]]; ui = { k: 'menu', title: n, opts: [
+  const t = S.town[h], [n, c, d] = SITE[t[0]], L = lvl(t), mk = makes(t), up2 = L < 3 && upCost(t); ui = { k: 'menu', title: L > 1 ? `${n}, level ${L}` : n, text: mk ? `Makes ${mk[1]} ${RN[mk[0]] || mk[0]} ${S.R ? 'a season' : 'after every raid you win'}.` : d, opts: [
     ['Move it', () => { ui = null; endSite(); G.site = t[0]; G.lift = h; G.toast = null; G.aim = [t[1] * 16 + 32, t[2] * 16 + 24]; }, { sub: 'Free. Tap where it should go.' }],
-    ['Take it down', () => { ui = null; for (const i of townTiles(t)) ST[i] = 0; S.town.splice(h, 1); S.razed.push(t[0]); for (const k in c) S[k] += c[k]; bits(t[1] * 16 + 32, 12, t[2] * 16 + 24, 30, ['#d9b27c', '#8a5f3e', '#6b4530'], 3); addFolk(); replan(); sfx('boom'); G.shake = 6; toast(`You get back ${cost(c)}. You can put it up again from Build.`, 260); save(); }, { sub: `You get back ${cost(c)}.` }],
+    ...(up2 ? [[`Upgrade to level ${L + 1}`, () => { if (!knows(L < 2 ? 'masonry' : 'steel') || !afford(up2)) return upgradeSite(h); ui = null; G.undo = []; upgradeSite(h); }, { sub: `${cost(up2)}. ${LIFT[t[0]] || 'Makes half as much again.'}${knows(L < 2 ? 'masonry' : 'steel') ? '' : ` Learn ${L < 2 ? 'masonry' : 'steel'} first.`}`, off: !afford(up2) || !knows(L < 2 ? 'masonry' : 'steel') }]] : []),
+    ['Take it down', () => { ui = null; G.undo = []; for (const i of townTiles(t)) ST[i] = 0; S.town.splice(h, 1); if (!CAN[t[0]] || t[0] === 'house') S.razed.push(t[0]); for (const k in c) S[k] += c[k]; bits(t[1] * 16 + 32, 12, t[2] * 16 + 24, 30, ['#d9b27c', '#8a5f3e', '#6b4530'], 3); addFolk(); replan(); sfx('boom'); G.shake = 6; toast(`You get back ${cost(c)}. You can put it up again from Build.`, 260); save(); }, { sub: `You get back ${cost(c)}.${L > 1 ? ' The upgrades are lost.' : ''}` }],
     ['Leave it', () => { ui = null; }]] };
 }
 function rebuild(k) { if (!afford(SITE[k][1])) return toast(`You need ${cost(SITE[k][1])}.`); endSite(); G.site = k; G.redo = 1; }
+const LIFT = { house: 'One more bed.', smithy: 'Garet can make your weapons even better.', inn: 'A round makes people like you more.', healer: 'People hold on longer in a siege.', mason: 'Everything you build gets tougher.', barracks: 'Beds for 12 more soldiers.', chapel: 'Your lands stay calmer.', gaol: 'Prisoners give in sooner.' };
+function trade() { const O = [[{ wood: 12 }, { silver: 3 }], [{ stone: 12 }, { silver: 3 }], [{ food: 14 }, { silver: 3 }], [{ silver: 5 }, { iron: 4 }], [{ silver: 6 }, { horses: 2 }], [{ silver: 4 }, { wood: 10, stone: 8 }], [{ silver: 4 }, { food: 14 }]]; ui = { k: 'menu', shop: 'trade', title: 'Market', text: `You have ${S.silver} silver.`, opts: [...O.map(([a, z]) => [`${cost(a)} for ${cost(z)}`, () => { if (!afford(a)) return toast(`You need ${cost(a)}.`); spend(a); gainAll(z); save(); trade(); }, { off: !afford(a), ic: Object.keys(z)[0] }]), ['Leave', () => { ui = null; }]] }; }
 function seek(rock) { G.find = { rock: !!rock, end: frames + 1500 }; }
 function stock() {
   const go = r => () => { ui = null; G.build = 0; seek(r); toast('Follow the gold arrow, then swing.', 260); }; ui = { k: 'menu', title: 'How to get things', opts: [
-    ['Wood', go(0), { sub: 'Swing at trees. 4 wood each. Tap to see the closest ones.', ic: 'wood' }], ['Stone', go(1), { sub: 'Swing at grey rocks. 3 stone each. Tap to see the closest ones.', ic: 'stone' }],
-    ['Food', () => { ui = null; }, { sub: 'Your farmers bring it in on their own. Each house you add means one more farmer, up to 6.', ic: 'food' }], ['Close', () => { ui = null; }]], text: 'Every raid you win gives you some of all three. Trees and rocks grow back after a minute and a half. A second base sends more after every raid.' };
+    ['Wood', go(0), { sub: 'Swing at trees. Woodcutters bring more in on their own. Tap to see the closest trees.', ic: 'wood' }], ['Stone', go(1), { sub: 'Swing at grey rocks. A quarry brings more in on its own. Tap to see the closest rocks.', ic: 'stone' }],
+    ['Food', () => { ui = null; }, { sub: 'Your farmers bring it in on their own. Each house you add means one more farmer, up to 6.', ic: 'food' }], ['Iron, silver and horses', () => { ui = null; }, { sub: 'Iron comes from dark rocks in the hills, once you learn deep picks. A market sells everything. Horses come from a stable, or open grass.', ic: 'iron' }], ['People', () => { ui = null; }, { sub: 'Soldiers need people. More houses and bigger towns bring them in.', ic: 'folk' }], ['Close', () => { ui = null; }]], text: 'Every raid you win gives you some of all three. Trees and rocks are gone for good once you clear them, and you can build there. For more, put up woodcutters, a quarry or a mill, or take more land.' };
 }
