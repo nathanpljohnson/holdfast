@@ -71,7 +71,7 @@ const CARE = { harrow: 'what happened to Harrow', honor: 'keeping your word', me
 function mind(tag, n, why) { for (const m of S.men) if (who(m.n).c === tag) { m.b = clamp((m.b || 0) + n, -5, 6); if (n < 0) m.why = why; if (m.b <= -3 && !m.go && S.men.length > 2) { m.go = S.raid + 1; S.angry = m.n; } } }
 const wants = m => !!m.go || ((m.c || 0) < who(m.n).t.length && S.raid > 0 && S.raid >= (m.cr || 0));
 function sit() {
-  const L = [...S.men].filter(m => !m.away).sort((a, b) => wants(b) - wants(a));
+  const L = [...S.men].filter(here).sort((a, b) => wants(b) - wants(a));
   ui = { k: 'menu', title: 'Around the fire', text: S.grave.length ? `You all keep a place for ${S.grave.slice(-3).map(g => g.n).join(' and ')}.` : 'Sit down a minute. They\'d like that.', opts: [...L.map(m => { const w = who(m.n); return [`${wants(m) ? '★ ' : ''}${m.n}`, () => chat(m), { sub: `${m.go ? 'Packing to leave' : w.w}. ${SK[w.s][0]}, level ${level(m)}.${loyal(m) ? ' Would follow you anywhere.' : ''}` }]; }), ['Get up', () => { ui = null; }]] };
 }
 function chat(m) {
@@ -98,7 +98,7 @@ const BEATS = [
   { id: 'dray', when: () => S.story.rook && LK.every(settled), run: () => tell('dray', ['Wren|I found out who offered me that page. His name\'s Dray. He runs the biggest sellsword company there is.', 'Wren|He never cared whose child was whose. He wanted the peace to break, because nobody pays for swords in a peace.', 'Wren|One letter to me, and we did the rest to ourselves. Harrow. The raids. All of it.', 'Wren|And now the valley\'s quiet, and he\'s got two hundred people to feed. He\'s coming here with everyone he has.'], [['Good. Let him come', 0, 'Wren|I\'ll send riders to everyone who owes you. Build everything you\'ve ever wanted to build.', () => { S.final = 1; }], ['He made one mistake', 0, 'Wren|What?|', () => { S.final = 1; }]]) }
 ];
 function tell(id, lines, opts) { say(lines, null, opts.map(([l, d, r, f]) => [l, () => { S.story[id] = 1; S.wrenb = (S.wrenb || 0) + d; if (f) f(); say(id === 'dray' && l[0] === 'H' ? ['Wren|What mistake?', 'He gave us all somebody to be angry at.', 'Wren|I\'ll send riders to everyone who owes you.'] : [r], save); }])); }
-const beat = () => S.raid > 0 && !G.land && BEATS.find(b => !S.story[b.id] && b.when());
+const beat = () => S.raid > 0 && !realm() && BEATS.find(b => !S.story[b.id] && b.when());
 function wrenTalk() {
   const b = beat(); if (b) return b.run(); if (S.story.dig && !S.story.harrow) return say(['Wren|Harrow\'s on the war map, if you\'re set on it. Take people with you.']); if (S.final === 1) return say(['Wren|Dray\'s close. Use the war map to set a trap, and put people where you want them.', 'Wren|Whatever happens, I\'m glad it was this hall.']);
   if (siege()) return say(['Wren|The next one\'s a siege. In a siege, people can die for good. If someone goes down, get to them before their time runs out.', 'Wren|You can plan for it at the war map. Set a trap. Give people places to stand.']); if (S.end === 2) return say(['Wren|I counted the grain. For once I actually counted the grain.']);

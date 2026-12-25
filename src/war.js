@@ -1,0 +1,70 @@
+Object.assign(KIND, {
+  climber: { hp: 40, dmg: 7, r: 20, wind: 26, rec: 22, cd: 32, sp: 1.02, name: 'climber' }, torch: { hp: 44, dmg: 8, r: 118, wind: 48, rec: 26, cd: 120, sp: .74, shoot: 1, name: 'fire thrower' },
+  pav: { hp: 120, dmg: 9, r: 21, wind: 38, rec: 40, cd: 46, sp: .5, name: 'big shield', turn: .03, guard: 1 }, keg: { hp: 34, dmg: 6, r: 20, wind: 34, rec: 26, cd: 40, sp: .98, name: 'powder runner' }
+});
+Object.assign(PIECE, {
+  moat: { n: 'Moat', wood: 2, hp: 1 }, draw: { n: 'Drawbridge', wood: 5, stone: 3, hp: 280 }, oil: { n: 'Oil pot', wood: 4, stone: 2, hp: 150 }, cata: { n: 'Catapult', wood: 10, stone: 8, hp: 160 }
+});
+const LOCK = { stone: () => helped('hask'), moat: () => S.raid > 1, oil: () => S.raid > 2, draw: () => S.raid > 2, cata: () => S.raid > 3 }, NEWS = { 2: 'Moats. Everyone wades slowly, riders stop, powder gets wet, and walls beside water won\'t burn.', 3: 'Oil pots, which pour on anyone close, and drawbridges, which nobody can climb.', 4: 'Catapults. They flatten big shields and crowds.', 5: 'A stone keep around your hall, with two archers on top.' };
+const SCALE = ['wall', 'gate'], gateish = b => b.k === 'gate' || b.k === 'draw', burnable = i => { const b = B.get(i); return !!b && !b.e && !b.fire && !['stone', 'moat', 'cata'].includes(b.k) && ![1, -1, TW, -TW, TW + 1, TW - 1, 1 - TW, -1 - TW].some(d => { const q = B.get(i + d); return q && q.k === 'moat'; }); };
+for (const l of ['', '_marr', '_hask', '_sell', '_harrow']) { const c = LOOK['raider0' + l]; LOOK['climber' + l] = { ...c, beard: 0, hair: '#2f2830', band: '#f1e6cf', legs: '#2f2a34' }; LOOK['torch' + l] = { ...c, beard: 0, hood: '#8a3a1c' }; LOOK['pav' + l] = { ...LOOK['shield' + l], helm: '#4a4656' }; LOOK['keg' + l] = { ...c, hair: '#8a4a2a', beard: 0, cap: '#2f2a34' }; }
+let FC = null; const climbTo = () => FC || (FC = flow(hallTiles(), 2));
+function warned(k) {
+  hint(k, { climber: 'Climbers go right over wooden walls. Hit them while they\'re on top. Oil pots, stone and drawbridges stop them.', torch: 'Fire throwers burn wood from far away. Walls next to a moat won\'t catch fire.', pav: 'Big shields shrug off arrows. Smash them with a held swing, or use oil and catapults.', keg: 'That one\'s carrying powder. Drop them near their friends, or let a moat soak it.' }[k]);
+}
+function wade(u) {
+  if (u.k === 'keg' && !u.wet) { u.wet = 1; sfx('splash'); bits(u.x, 6, u.z, 8, ['#bfe3ee', '#5a93d6'], 2); float('Soaked!', u.x, 34, u.z); }
+  if (u.k !== 'ram') return 0; u.fill = (u.fill || 0) + 1; if (u.fill > 100) { u.fill = 0; B.delete(tileAt(u.x, u.z)); replan(); sfx('boom'); bits(u.x, 4, u.z, 14, ['#8a7a5c', '#c9b184'], 2); toast('The ram filled in part of your moat!'); } return 1;
+}
+function keg(u, sp) {
+  if (u.lit) { if (--u.lit <= 0) { u.st = 'dead'; u.n = 50; } return; } const light = () => { u.lit = 44; blow(u, 44); sfx('tell'); }, p = G.p;
+  if ((up(p) && hyp(p.x - u.x, p.z - u.z) < 20) || (Math.abs(u.x - HALL.x) < HALL.w / 2 + 14 && Math.abs(u.z - HALL.z) < HALL.d / 2 + 14)) return light();
+  const j = down(FH, u); if (j < 0) return; const [x, z] = mid(j); if (shut(j, 1) && B.has(j) && hyp(x - u.x, z - u.z) < 21) return light(); walk(u, x, z, sp);
+}
+const blow = (u, n) => drop(u.x, u.z, 44, n, 22, { keg: 1, bd: 150, hd: 40 });
+function toss(u) {
+  if (u.cd > 0 || u.tgt) return 0; let b = -1, bd = 122; for (const i of B.keys()) { const [x, z] = mid(i), d = hyp(x - u.x, z - u.z); if (d < bd && burnable(i)) { bd = d; b = i; } } if (b < 0) return 0;
+  const [x, z] = mid(b); face(u, x, z, 9); u.cd = 190; u.st = 'rec'; u.n = 26; u.throw = 20; flame(x, z); return 1;
+}
+const flame = (x, z) => { drop(x, z, 18, 54, 8, { flame: 1 }); sfx('spit'); };
+function ignite(q) { let n = 0; for (const i of [...B.keys()]) if (hyp(mid(i)[0] - q.x, mid(i)[1] - q.z) < q.r && burnable(i)) { B.get(i).fire = 700; n++; } if (n) hint('fire', 'They set a wall on fire! Swing at it to beat out the flames.'); }
+function engineer(i, b) {
+  b.cd = (b.cd || 0) - 1; if (b.throw > 0) b.throw--; if (b.cd > 0 || !G.raid) return; const [x, z] = mid(i), L = foes().filter(u => !u.duel);
+  if (b.k === 'oil') { const N = L.filter(u => hyp(u.x - x, u.z - z) < 42); if (!N.length) { b.cd = 8; return; } b.cd = 340; b.throw = 40; sfx('boom'); bits(x, 16, z, 20, ['#ffb04a', '#ff7a2a', '#3a2a2a'], 2.6, 1); for (const u of N) hurt(u, u.k === 'climber' ? 60 : 30, x, z, { big: 1, heavy: 1, kb: 3 }); b.glow = 60; return; }
+  let q = null, best = 0; for (const u of L) { const d = hyp(u.x - x, u.z - z); if (d < 64 || d > 300) continue; const n = 1 + L.filter(w => w !== u && hyp(w.x - u.x, w.z - u.z) < 32).length + (u.k === 'pav' ? 1 : 0) + rnd(.5); if (n > best) { best = n; q = u; } }
+  if (!q) { b.cd = 20; return; } const v = q.go > .4 ? KIND[q.k].sp * 52 : 0; b.cd = 230; b.throw = 24; b.yaw = Math.atan2(q.x - x, q.z - z); drop(q.x + Math.sin(q.yaw) * v, q.z + Math.cos(q.yaw) * v, 32, 56, 42, { ours: 1 }); sfx('axe');
+}
+const KEEP = { wood: 30, stone: 45 }, seat = () => G && G.out ? S.outs[G.out] : S, hallMax = () => G && G.out ? 400 : S.keep ? 900 : 500, BAT = [[-44, 26], [44, 26]];
+function buildKeep() { if (!afford(KEEP)) return toast(`You need ${cost(KEEP)}.`); spend(KEEP); S.keep = 1; S.hall = hallMax(); G.build = 0; sfx('boom'); sfx('level'); G.shake = 12; for (const [x, z] of BAT) bits(HALL.x + x, 30, HALL.z + z, 26, ['#9297a6', '#a8adb9', '#d8ccb8'], 3); card('The stone keep', 'Your hall is almost twice as hard to break'); save(); }
+function keepTick() { if (!S.keep || G.out || G.land) return; G.bat = G.bat || [0, 30]; BAT.forEach(([a, c], k) => { if (--G.bat[k] > 0) return; const x = HALL.x + a, z = HALL.z + c; let q = null, bd = 190; for (const u of foes()) { const d = hyp(u.x - x, u.z - z); if (d < bd && !u.duel) { bd = d; q = u; } } G.bat[k] = q ? 60 : 12; if (q) shoot({ x, z, team: 0, dmg: 11 }, q.x, q.z, 60); }); }
+
+const COUNTER = { climber: ['wooden walls', 'They\'re bringing climbers. Oil pots and drawbridges stop those.'], torch: ['all that wood', 'They\'re bringing fire. Dig a moat beside your walls, or build in stone.'], pav: ['your archers', 'They\'re bringing big shields. Oil and catapults break those.'], keg: ['your gates', 'They\'re bringing powder. Shoot the runners early, or let a moat soak them.'] };
+function theme(n) {
+  if (n < 3 || S.final === 1 || S.run) return null; if (S.th && S.th.n === n) return S.th.k; const c = k => S.b.filter(b => b[1] === k).length, was = S.th && S.th.k;
+  const sc = { climber: c('wall') * .4 - c('oil') * 2 + 2, torch: (c('wall') + c('gate') + c('spikes') + c('tower')) * .3 - c('moat') * .5 + 1, pav: c('tower') * 2 + S.men.filter(m => m.k === 'bow').length * 1.5 - c('cata') * 3, keg: c('gate') + c('stone') + c('draw') * 2 + 1.5 }, k = n < 7 ? ['climber', 'torch', 'pav', 'keg'][n - 3] : Object.keys(sc).filter(q => q !== was).sort((a, b) => sc[b] - sc[a])[0]; S.th = { n, k }; return k;
+}
+function themed(o, n) {
+  const k = theme(n); if (!k || (S.loss || 0) > 1) return o; const m = Math.min(5, { climber: 3, torch: 2, pav: 3, keg: 2 }[k] + (n > 6 ? 1 : 0) + (n > 10 ? 1 : 0)); o[k] = m; o.raider = Math.max(2, (o.raider || 0) - Math.ceil(m * .7)); if (k === 'pav') o.shield = 0; if (n > 8 && k !== 'keg') { o.keg = 1; } return o;
+}
+const scouts = () => { const k = theme(S.raid), a = attacker(); return k && !(S.loss > 1) ? `${a ? LORD[a].n + '\'s' : 'Their'} scouts saw ${COUNTER[k][0]}. ${COUNTER[k][1]}` : ''; };
+
+function near(q, team = 0) { const [x, z] = q; if (free(x, z, team)) return [x, z]; for (let r = 8; r < 150; r += 8) for (let a = 0; a < 12; a++) { const X = x + Math.sin(a * .5236) * r, Z = z + Math.cos(a * .5236) * r; if (free(X, Z, team)) return [X, Z]; } return [x, z]; }
+const SQUAD = [['all', 'Everyone'], ['close', 'Fighters'], ['bow', 'Archers']], squad = who => men().filter(u => !u.hide && u.k !== 'ram' && (who === 'all' || (who === 'bow') === !!KIND[u.k].shoot));
+function send(who, q, prey) {
+  const L = squad(who); if (!L.length) return toast('Nobody to send.'); const t = prey ? [prey.x, prey.z] : near(q), f = flow([tileAt(...t)], 0); if (!prey && !L.some(u => f[tileAt(u.x, u.z)] < 1e8)) return toast('They can\'t get there.');
+  L.forEach((u, i) => { const r = i ? 15 + (i > 6 ? 14 : 0) : 0, a = i * 1.047; u.held = 1; u.mv = 900; u.pf = f; u.tgt = null; u.focus = prey || null; u.post = near([t[0] + Math.sin(a) * r, t[1] + Math.cos(a) * r]); }); G.mark = { x: t[0], z: t[1], n: 260, u: prey || null }; sfx('bell'); toast(prey ? `Get that ${KIND[prey.k].name}!` : 'On our way!', 80);
+}
+function follow(u, x, z, sp) { if (u.pf && hyp(x - u.x, z - u.z) > 24) { const j = down(u.pf, u); if (j >= 0) { const [a, b] = mid(j); return walk(u, a, b, sp); } } return walk(u, x, z, sp); }
+function sent(u, sp) { if (u.focus) { if (!alive(u.focus) || u.focus.st === 'kneel') { u.focus = null; u.held = 0; u.pf = null; return 0; } const d = hyp(u.focus.x - u.x, u.focus.z - u.z); if (d < 90) { u.tgt = u.focus; return 0; } if (G.t % 45 === 0) u.pf = flow([tileAt(u.focus.x, u.focus.z)], 0); follow(u, u.focus.x, u.focus.z, sp * 1.5); return 1; } if (u.mv > 0) { u.mv--; if (hyp(u.post[0] - u.x, u.post[1] - u.z) < 12) u.mv = 0; else if (!u.tgt) { follow(u, ...u.post, sp * 1.5); return 1; } } return 0; }
+const called = () => men().some(u => u.held && !u.hide);
+
+const REST = 2700, canRun = () => S.end === 2 && !S.run && !G.out;
+function nightOf(n) {
+  const c = (a, b, m) => Math.min(m, Math.floor(a + n * b)), o = { raider: c(4, .7, 9), shield: c(1, .4, 5), archer: c(1, .4, 5), brute: c(0, .22, 3), rider: c(0, .25, 4) }, K = ['climber', 'torch', 'pav', 'keg']; o[K[n % 4]] = c(2, .2, 5); if (n > 5) o[K[(n + 2) % 4]] = c(0, .2, 3); if (n % 5 === 4) { o.ram = n > 13 ? 2 : 1; if (n > 13) o.cat = 1; if (n % 10 === 9) o.dray = 1; o.raider = Math.min(6, o.raider); o.brute = Math.min(2, o.brute); } return o;
+}
+function startRun() { S.ev = null; const snap = JSON.stringify(S); S.run = { n: 0, snap }; S.left = 1500; S.loss = 0; G.envoy = null; sfx('bell'); card('Endless nights', 'How long can you hold?'); toast('When the hall falls, everything here goes back to how it was. Nothing is lost.', 420); save(); }
+function runOver() { const n = S.run.n, best = Math.max(S.best || 0, n), was = S.best || 0; S = JSON.parse(S.run.snap); S.best = best; S.left = Math.max(S.left, 1800); G.trip = { l: null, t: 0, hush: 1 }; G.card = null; sfx('die'); card(`${n} night${n === 1 ? '' : 's'} held`, n > was ? 'Your best yet' : `Your best is ${best}`); }
+function bell() {
+  const go = () => { ui = null; S.left = 1; sfx('bell'); }; if (S.run) { ui = { k: 'menu', title: `Night ${S.run.n + 1}`, text: `Coming: ${list(raidNow())}.`, opts: [['Bring them on', go], ['End the run here', () => { ui = null; runOver(); }, { sub: `You've held ${S.run.n}.` }], ['Not yet', () => { ui = null; }]] }; return; }
+  if (!canRun()) return ring(); ui = { k: 'menu', title: 'The bell', opts: [['Ring for the next raid', () => { ui = null; ring(); }], ['Endless nights', () => { ui = null; startRun(); }, { sub: `Raids that keep getting bigger. Your hall goes back to normal after.${S.best ? ` Best: ${S.best}.` : ''}` }], ['Not now', () => { ui = null; }]] };
+}
