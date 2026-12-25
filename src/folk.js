@@ -10,8 +10,9 @@ const burned = (x, z) => RUINS.some(([a, b]) => Math.abs(x * 16 + 8 - a) < 30 &&
 const WEPS = {
   sword: { n: 'Sword', r: 31, arc: 1.15, d: [13, 13, 20], len: [15, 15, 20], h: 28, hr: 42, ha: 7, hl: 24, good: ['raider', 'dray', 'captain'], tip: 'Sword: quick. Best against raiders.' }, spear: { n: 'Spear', r: 50, arc: .5, d: [14, 14, 22], len: [18, 18, 22], h: 34, hr: 58, ha: .6, hl: 26, good: ['rider', 'hask'], tip: 'Spear: long reach. Face a charging rider and let them run onto it.' },
   hammer: { n: 'Hammer', r: 33, arc: 1.1, d: [27, 27, 38], len: [27, 27, 32], h: 44, hr: 52, ha: 7, hl: 36, good: ['shield', 'brute', 'ram', 'cat', 'corvane'], tip: 'Hammer: slow and heavy. Breaks shields, giants, rams and gates.' }, bow: { n: 'Bow', r: 27, arc: 1.2, d: [15, 15, 15], len: [24, 24, 24], h: 42, hr: 27, ha: 1.2, hl: 24, good: ['archer', 'marr', 'cat'], tip: 'Bow: hits from far away. Hold it for a shot that goes through people.' },
-  gun: { n: 'Long gun', r: 27, arc: 1.2, d: [46, 46, 46], len: [66, 66, 66], h: 80, hr: 27, ha: 1.2, hl: 70, good: ['pav', 'shield', 'brute', 'chief'], tip: 'Long gun: one huge shot, then a slow reload. Shoot, then roll away. Hold it for a shot that goes through people.' }
-}, wep = () => S.wep || 'sword', MOVES = { cry: 'Shout', rain: 'Arrows', slam: 'Slam', charge: 'Charge' }, KNOWS = { rain: 'marr', slam: 'hask', charge: 'corvane' }, BYWEP = { bow: 'rain', gun: 'rain', hammer: 'slam', sword: 'charge', spear: 'charge' };
+  gun: { n: 'Long gun', r: 27, arc: 1.2, d: [46, 46, 46], len: [66, 66, 66], h: 80, hr: 27, ha: 1.2, hl: 70, good: ['pav', 'shield', 'brute', 'chief'], tip: 'Long gun: one huge shot, then a slow reload. Shoot, then roll away. Hold it for a shot that goes through people.' },
+  rep: { n: 'Repeater', r: 27, arc: 1.2, d: [18, 18, 18], len: [15, 15, 15], h: 70, hr: 27, ha: 1.2, hl: 40, good: ['musk', 'gat', 'raider'], tip: 'Repeater: keep tapping. Hold it for one heavy shot that goes through people.' }
+}, wep = () => S.wep || 'sword', MOVES = { cry: 'Shout', rain: 'Arrows', slam: 'Slam', charge: 'Charge' }, KNOWS = { rain: 'marr', slam: 'hask', charge: 'corvane' }, BYWEP = { bow: 'rain', gun: 'rain', rep: 'rain', hammer: 'slam', sword: 'charge', spear: 'charge' };
 const special = () => { const k = BYWEP[wep()]; return helped(KNOWS[k]) ? k : 'cry'; };
 const TRAP = { oil: ['Burning oil', 'Light it', '10 wood. Burns whoever\'s standing in it.'], rock: ['Rockfall', 'Drop it', '12 stone. Hask\'s people show you how.'], ice: ['Weak ice', 'Crack it', 'Free. Drops them into the river.'], amb: ['Hidden group', 'Now!', 'Three of your people jump out behind them.'] };
 const TOWN = [
@@ -24,7 +25,7 @@ const built = k => (S.town || []).some(t => t[0] === k), hpOf = k => Math.round(
 function moreSave(s) {
   learnSave(s);
   for (const [k, v] of Object.entries({ story: {}, town: [], tq: 0, grave: [], weps: ['sword'], wep: 'sword', forge: 0, razed: [], outs: {}, best: 0 })) if (s[k] === undefined) s[k] = v; s.lords.harrow = { m: -2, ally: 0, out: 0, kneel: 0, hurt: 0, dead: [], broke: [], ...s.lords.harrow }; s.lords.dray = { m: -5, dead: [], broke: [], ...s.lords.dray };
-  for (const [k, ok] of [['spear', s.raid >= 1], ['bow', s.raid >= 2], ['hammer', s.won || s.raid >= 4]]) if (ok && !s.weps.includes(k)) s.weps.push(k);
+  for (const [k, ok] of [['spear', s.raid >= 1], ['bow', s.raid >= 2], ['hammer', s.won || s.raid >= 4]]) if (ok && !s.weps.includes(k) && !(k === 'bow' && s.weps.some(w => w === 'gun' || w === 'rep'))) s.weps.push(k);
 }
 function gainWeps() { const n = S.weps.length; moreSave(S); if (S.weps.length > n) { const k = S.weps[S.weps.length - 1]; S.wep = k; G.gain = [k, 330]; } }
 function townTiles([, x, z]) { const o = []; for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) o.push(at(x + i, z + j)); return o; }
