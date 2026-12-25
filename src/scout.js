@@ -4,7 +4,7 @@ function fogStart(old) { const R = S.R; R.fog = {}; R.spy2 = {}; R.sc = []; R.fi
 const meet = h => { house(h).met = 1; const r = HOUSE[h].seat; if (r) S.R.fog[r] = Math.max(1, S.R.fog[r] || 0); }, met = h => !!(house(h).met || held2(h).some(r => fogOf(r)));
 const hopDays = (a, b, foot) => hyp(RG[a].x - RG[b].x, RG[a].y - RG[b].y) * .5 * (PACE[RG[a].t] + PACE[RG[b].t]) / 2 * (roadAt(a) && roadAt(b) ? .55 : roadAt(a) || roadAt(b) ? .85 : 1) * (foot ? 1.2 : S.horse ? .65 : 1) * (knows('breed') && !foot ? .85 : 1);
 function daysTo(a, b, foot) {
-  if (a === b) return 0; const D = { [a]: 0 }, done = new Set(), calm2 = r => { const o = prov(r).o, h = house(o); return o === 'us' || o === 'none' || (h && ['ally', 'vassal'].includes(h.st)); };
+  if (a === b) return 0; const D = { [a]: 0 }, done = new Set(), calm2 = r => { const o = prov(r).o, h = house(o); return o === 'us' || o === 'none' || (h && ['ally', 'vassal'].includes(h.st)) || passOf(o); };
   for (;;) { let r = null; for (const k in D) if (!done.has(k) && (r === null || D[k] < D[r])) r = k; if (r === null) return 99; if (r === b) return Math.max(1, Math.round(D[r])); done.add(r); for (const q of nextTo(r)) { const d = D[r] + hopDays(r, q, foot) * (r === a || calm2(r) ? 1 : 2); if (D[q] === undefined || d < D[q]) D[q] = d; } if (r !== 'home' && prov(r).o === 'us' && dl(r, 'harbor')) for (const q of LANDS) if (q !== r && prov(q).o === 'us' && dl(q, 'harbor')) { const d = D[r] + 1 + hyp(RG[r].x - RG[q].x, RG[r].y - RG[q].y) * .12; if (D[q] === undefined || d < D[q]) D[q] = d; } }
 }
 const daysW = n => `${n} day${n === 1 ? '' : 's'}`, IN_TIME = 30;
@@ -41,4 +41,4 @@ const ROAD = [
   () => menu3(['There\'s an old soldier at the inn who says he fought for the King at Two Rivers.', 'Old soldier|Tall man, the King. Quiet. Never took his helmet off.'], [['Buy him a drink', ends('He tells you where every fort in the north has a bad wall. Most of it is even true. +4 learning.', () => { gainAll({ learn: 4 }); })], ['Ask him when that was', ends('He counts on his fingers, stops, and orders another one himself.')]]),
   () => menu3(['It has rained for three days. You share a barn with a tax collector, two goats and a wedding.'], [['Dance', ends('You\'re terrible at it. Word gets around that you tried. +3 people.', () => { S.folk += 3; })], ['Talk to the tax collector', ends('She\'s lost her route book, and everybody on it is relieved. She sells you what she remembers. +6 silver.', () => { gainAll({ silver: 6 }); })]])
 ], ROADC = { stone: 18, wood: 10 };
-const seatOpen = k => !!S.R.c[k] || (k === 'steward' ? mine().length > 3 : k === 'marshal' ? S.R.a.length > 1 || mine().length > 4 : FAR.filter(met).length > 1 && S.R.t > 2);
+const seatOpen = k => !!S.R.c[k] || (k === 'voice' ? GK.filter(inG).length > 2 : k === 'steward' ? mine().length > 3 : k === 'marshal' ? S.R.a.length > 1 || mine().length > 4 : FAR.filter(met).length > 1 && S.R.t > 2);
