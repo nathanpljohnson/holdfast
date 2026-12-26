@@ -72,6 +72,7 @@ function topUp(e) {
 }
 function topCancel(e) { fingers.delete(e.pointerId); if (touch && (touch.id === e.pointerId || touch.two)) { touch = null; if (G.top) topStop(); } }
 function drawTop(T) {
+  drawJobs(T);
   const q = G.top.sel, g = G.top.ghost, s = topBest(); if (s) { const k = Math.sin(T * 5) * 2; outline(s.X * 16 + 32, s.Z * 16 + 24, 66 + k, 50 + k, [.4, .85, 1]); } if (q && q.t === 'tidy') return drawTidy(T); if (q && (q.t !== 'town' || S.town[q.h])) { const [x, z, w, d] = topBounds(q), k = 3 + Math.sin(T * 5) * 1.5; if (w) outline(x, z, w + k, d + k, [1, .95, .6]); }
   if (g) { const c = g.no ? [.95, .4, .3] : [1, .86, .4], x = g.X * 16 + 32, z = g.Z * 16 + 24, k = g.key.startsWith('house') ? 'house' : g.key, was = cityPlan(G.out).find(q => q[4] === g.key); outline(x, z, 64, 48, c); add(citySilhouette(k, was ? was[1] : 1, era(), was && was[5] || 0), x, 0, z, 0, 1, [0, .5, 0, 0], [...c, .5]); }
 }

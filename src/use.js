@@ -11,7 +11,7 @@ function townUse(k) {
 }
 function townCard(h) {
   const t = S.town[h]; if (!t) return null; const [n, c, d] = SITE[t[0]], L = lvl(t), mk = makes(t), use = townUse(t[0]), acts = use ? [use] : [];
-  if (L < 3) { const u = upCost(t), need = L < 2 ? 'masonry' : 'steel', ok = knows(need); acts.push([`Upgrade to level ${L + 1}`, () => { if (ok && afford(u)) G.undo = []; upgradeSite(h); }, { sub: `${cost(u)}. ${LIFT[t[0]] || 'Makes half as much again.'}${ok ? '' : ` Learn ${need} first.`}`, off: !ok || !afford(u) }]); } else acts.push(FULL_UP);
+  if (L < 3) { const u = upCost(t), need = L < 2 ? 'masonry' : 'steel', ok = knows(need); acts.push([`Upgrade to level ${L + 1}`, () => { if (ok && afford(u)) G.undo = []; upgradeSite(h); }, { sub: `${cost(u)}. ${LIFT[t[0]] || 'Makes half as much again.'}${ok ? '' : ` Learn ${need} first.`}`, off: !ok || !afford(u) }]); } else acts.push(FULL_UP); if (CREW[t[0]]) { const q = chopAct(nodesBy(...heart(t), t[0], 130), t[0], `Clear the ${CREW[t[0]][1]} nearby`); if (q) acts.push(q); }
   acts.push(['Take it down', () => takeDown(h), { sub: `You get back ${cost(c)}.${L > 1 ? ' The upgrades are lost.' : ''}`, danger: 1 }]);
   return { n, lv: L, max: 3, text: mk ? `Makes ${mk[1]} ${RN[mk[0]] || mk[0]} ${S.R ? 'a season' : 'after every raid you win'}.` : d, acts };
 }
@@ -42,7 +42,7 @@ function treeCard(i) {
   const t = TREES.get(i); if (!t || t.down) return null; const k = t.ore || (t.rock ? 'stone' : 'wood'), n = t.rock ? 3 : (knows('saw') ? 7 : 4) * (t.oak ? 2 : 1), hard = t.ore && !knows('pick');
   return { n: t.ore ? `${t.ore[0].toUpperCase() + t.ore.slice(1)} rock` : t.rock ? 'Rock' : t.oak ? 'Big tree' : 'Tree', text: 'Once it\'s gone, it\'s gone for good. You can build on the space.', acts: [[t.rock ? 'Break it' : 'Chop it down', () => {
     if (hard) { sfx('clang'); return toast('It\'s too hard. Learn deep picks first.'); } if (t.down) return; const [x, z] = mid(i); t.hp = 0; t.jolt = 10; t.down = 150; cuts().push(i); did(t.rock ? 'rock' : 'chop'); S[k] += n; sfx(t.rock ? 'clang' : 'axe'); bits(x, 12, z, 6, t.rock ? ['#a8adb9', '#7a8599'] : ['#d9772f', '#e79b3c', '#8a5f3e']); float(`+${n} ${k}`, x, 24, z); sfx('item'); replan(); dropSel(); save();
-  }, { sub: hard ? 'Learn deep picks first.' : `+${n} ${k}`, off: !!hard, ic: k }]] };
+  }, { sub: hard ? 'Learn deep picks first.' : `+${n} ${k}`, off: !!hard, ic: k }], chopAct(nodesBy(...mid(i), crewOf(t), 72), crewOf(t), `Send ${G.out ? 'your people' : crewOf(t) === 'pit' ? 'the quarry workers' : crewOf(t) === 'ore' ? 'the miners' : 'the woodcutters'}`)].filter(q => q) };
 }
 function cityCard(key) {
   const r = G.out; if (!r || !cityOn(r)) return null; const L = prov(r);

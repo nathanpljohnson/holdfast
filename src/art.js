@@ -118,7 +118,7 @@ function MODEL(n) {
   throw Error('no model ' + n);
 }
 function person(id, x, y, z, yaw, o = {}) {
-  if (G && G.top) return;
+  if (G && G.top && !o.show) return;
   const L = LOOK[id], s = o.s || 1, w = o.walk || 0, sw = Math.sin(w) * .8 * (o.go || 0), bob = Math.abs(Math.cos(w)) * 1.2 * (o.go || 0) + Math.sin(T0() * 2 + (o.ph || 0)) * .25, fx = [0, 0, 1, 0], tn = o.tint || NOTINT, root = X4.of(X4.t(x, y + 6 * s, z), X4.y(yaw), X4.x(o.lean || 0), X4.s(s, s * (1 - (o.sq || 0)), s), X4.t(0, -6, 0));
   const part = (n, m) => addM(`p:${id}:${n}`, M.mul(root, m), fx, tn), A = o.arms || [-sw, sw], wd = L.wide ? 6.5 : 5.5;
   part('leg', X4.of(X4.t(-2.2, 6, 0), X4.x(sw))); part('leg', X4.of(X4.t(2.2, 6, 0), X4.x(-sw))); part('body', X4.t(0, 5 + bob * .5, 0));
