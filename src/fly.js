@@ -3,7 +3,7 @@ const FLY = {
   glass: { n: 'Catch the runners', t: ['Six of their ships are carrying the good stuff around the moon, and they\'re faster than you.', 'Fall close to the moon and let it throw you after them.'], s: 120 },
   dark: { n: 'Bring the air home', t: ['Five air tanks are drifting away, and there are people breathing at the other end of them.', 'Hook each one and pull it into the ring.'], s: 140 },
   bell: { n: 'Catch the falling rocks', t: ['Rocks are coming down on the domes, and nobody down there can move.', 'Hook them, shoot them, or get in the way. Keep at least two domes standing.'], s: 100 }
-}, FR = 92, FGM = 640, FB = 600, flying = () => !!(G && (G.fly || G.fleet || G.orb || G.dive));
+}, FR = 92, FGM = 640, FB = 600, flying = () => !!(G && (G.fly || G.fleet || G.orb || G.dive || G.strike));
 const fbody = (k, x, z, vx, vz, o = {}) => ({ k, x, z, vx, vz, r: 10, m: 1, hp: 1, a: rnd(6), ...o }), orbitV = d => Math.sqrt(FGM / d);
 function forb(k, a, d, o = {}, dir = 1, f = 1) { const v = orbitV(d) * f * dir; return fbody(k, Math.sin(a) * d, Math.cos(a) * d, Math.cos(a) * v, -Math.sin(a) * v, o); }
 const frock = (a, d, big, dir = 1) => forb('rock', a, d, { r: big ? 15 : 9, m: big ? 1.6 : .8, hp: big ? 5 : 2, big }, dir);
