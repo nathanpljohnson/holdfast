@@ -56,7 +56,7 @@ function send(who, q, prey) {
 }
 function follow(u, x, z, sp) { if (u.pf && hyp(x - u.x, z - u.z) > 24) { const j = down(u.pf, u); if (j >= 0) { const [a, b] = mid(j); return walk(u, a, b, sp); } } return walk(u, x, z, sp); }
 const wallBy = u => { if (G.land && !KIND[u.k].shoot) for (const [i, w] of B) if (w.e && hyp(mid(i)[0] - u.x, mid(i)[1] - u.z) < 30) return true; return false; };
-function sent(u, sp) { if (wallBy(u) && (!u.focus || hyp(u.focus.x - u.x, u.focus.z - u.z) > 40)) { u.tgt = null; return 0; } if (u.focus) { if (!alive(u.focus) || u.focus.st === 'kneel') { u.focus = null; u.held = 0; u.pf = null; return 0; } const d = hyp(u.focus.x - u.x, u.focus.z - u.z); if (d < 90) { u.tgt = u.focus; return 0; } if (G.t % 45 === 0) u.pf = flow([tileAt(u.focus.x, u.focus.z)], 0); follow(u, u.focus.x, u.focus.z, sp * 1.5); return 1; } if (u.mv > 0) { u.mv--; if (hyp(u.post[0] - u.x, u.post[1] - u.z) < 12) u.mv = 0; else if (!u.tgt) { follow(u, ...u.post, sp * 1.5); return 1; } } return 0; }
+function sent(u, sp) { if (wallBy(u) && (!u.focus || hyp(u.focus.x - u.x, u.focus.z - u.z) > 40)) { u.tgt = null; return 0; } if (u.focus) { if (!alive(u.focus) || u.focus.st === 'kneel') { u.focus = null; u.held = u.mv = 0; u.pf = null; return 0; } const d = hyp(u.focus.x - u.x, u.focus.z - u.z); if (d < 90) { u.tgt = u.focus; return 0; } if (G.t % 45 === 0) u.pf = flow([tileAt(u.focus.x, u.focus.z)], 0); follow(u, u.focus.x, u.focus.z, sp * 1.5); return 1; } if (u.mv > 0) { u.mv--; if (hyp(u.post[0] - u.x, u.post[1] - u.z) < 12) u.mv = 0; else if (!u.tgt) { follow(u, ...u.post, sp * 1.5); return 1; } } return 0; }
 const called = () => men().some(u => u.held && !u.hide);
 
 const REST = 2700, canRun = () => S.end === 2 && !S.run && !G.out;
@@ -64,7 +64,7 @@ function nightOf(n) {
   const c = (a, b, m) => Math.min(m, Math.floor(a + n * b)), o = { raider: c(4, .7, 9), shield: c(1, .4, 5), archer: c(1, .4, 5), brute: c(0, .22, 3), rider: c(0, .25, 4) }, K = ['climber', 'torch', 'pav', 'keg']; o[K[n % 4]] = c(2, .2, 5); if (n > 5) o[K[(n + 2) % 4]] = c(0, .2, 3); if (n % 5 === 4) { o.ram = n > 13 ? 2 : 1; if (n > 13) o.cat = 1; if (n % 10 === 9) o.dray = 1; o.raider = Math.min(6, o.raider); o.brute = Math.min(2, o.brute); } return o;
 }
 function startRun() { S.ev = null; const snap = JSON.stringify(S); S.run = { n: 0, snap }; S.left = 1500; S.loss = 0; G.envoy = null; sfx('bell'); card('Endless nights', 'How long can you hold?'); toast('When the hall falls, everything here goes back to how it was. Nothing is lost.', 420); save(); }
-function runOver() { const n = S.run.n, best = Math.max(S.best || 0, n), was = S.best || 0; const grown = S.grow || 0; S = JSON.parse(S.run.snap); S.best = best; if (grown > (S.grow || 0)) S.grow = grown; S.left = Math.max(S.left, 1800); G.trip = { l: null, t: 0, hush: 1 }; G.card = null; sfx('die'); card(`${n} night${n === 1 ? '' : 's'} held`, n > was ? 'Your best yet' : `Your best is ${best}`); }
+function runOver() { const n = S.run.n, best = Math.max(S.best || 0, n), was = S.best || 0; const grown = S.grow || 0, { hard, autoFight } = S; S = JSON.parse(S.run.snap); Object.assign(S, { hard, autoFight }); S.best = best; if (grown > (S.grow || 0)) S.grow = grown; S.left = Math.max(S.left, 1800); G.trip = { l: null, t: 0, hush: 1 }; G.card = null; sfx('die'); card(`${n} night${n === 1 ? '' : 's'} held`, n > was ? 'Your best yet' : `Your best is ${best}`); }
 function bell() {
   const go = () => { ui = null; S.left = 1; sfx('bell'); }; if (S.run) { ui = { k: 'menu', title: `Night ${S.run.n + 1}`, text: `Coming: ${list(raidNow())}.`, opts: [['Bring them on', go], ['End the run here', () => { ui = null; runOver(); }, { sub: `You've held ${S.run.n}.` }], ['Not yet', () => { ui = null; }]] }; return; }
   if (!canRun()) return ring(); ui = { k: 'menu', title: 'The bell', opts: [['Ring for the next raid', () => { ui = null; ring(); }], ['Endless nights', () => { ui = null; startRun(); }, { sub: `Raids that keep getting bigger. Your hall goes back to normal after.${S.best ? ` Best: ${S.best}.` : ''}` }], ['Not now', () => { ui = null; }]] };
@@ -154,7 +154,7 @@ function fireOrders() {
 }
 function holdPosition(u, sp) {
   if (hyp(u.x - u.post[0], u.z - u.post[1]) > 3) { follow(u, ...u.post, Math.min(sp, hyp(u.x - u.post[0], u.z - u.post[1]))); return; }
-  const q = u.tgt, K = KIND[u.k];
+  u.mv = 0; const q = u.tgt, K = KIND[u.k];
   if (q && hyp(q.x - u.x, q.z - u.z) < K.r) {
     const off = face(u, q.x, q.z, K.turn || .16);
     if (off < .4 && u.cd <= 0 && !(K.shoot && G.fireOrder)) wind(u);
@@ -162,8 +162,8 @@ function holdPosition(u, sp) {
 }
 
 const squadFit = u => alive(u) && !['bleed', 'kneel', 'down'].includes(u.st);
-const squadManual = u => !u.team && (u.hide || u.held || G.order || !S.autoFight);
-const onOwn = u => !u.team && !u.held && !u.hide && !u.duel && (S.autoFight ? G.order !== 1 : G.order === 2) && !!(G.raid || G.land && (G.order === 2 || foes().some(q => q.mad)));
+const squadManual = u => !u.team && (G.fireOrder && KIND[u.k].shoot || u.hide || u.held || G.order || !S.autoFight);
+const onOwn = u => !u.team && !(G.fireOrder && KIND[u.k].shoot) && !u.held && !u.hide && !u.duel && (S.autoFight ? G.order !== 1 : G.order === 2) && !!(G.raid || G.land && (G.order === 2 || foes().some(q => q.mad)));
 function goFight(u, idx, sp) {
   if (!(G.t - G.seekAt < 30)) { const L = foes().filter(q => (q.raid || q.mad || G.order === 2) && !q.duel); G.seekAt = G.t; G.seek = L.length ? flow(L.map(q => tileAt(q.x, q.z)), 0) : null; }
   const f = G.seek, d = f ? f[tileAt(u.x, u.z)] : 1e9; if (d < 1e8) { const j = down(f, u); if (j < 0) return false; walk(u, ...mid(j), sp * 1.35); return true; }
