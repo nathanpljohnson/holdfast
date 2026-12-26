@@ -31,3 +31,46 @@ function stock() {
     ['Wood', go(0), { sub: 'Swing at trees. Woodcutters bring more in on their own. Tap to see the closest trees.', ic: 'wood' }], ['Stone', go(1), { sub: 'Swing at grey rocks. A quarry brings more in on its own. Tap to see the closest rocks.', ic: 'stone' }],
     ['Food', () => { ui = null; }, { sub: 'Your farmers bring it in on their own. Each house you add means one more farmer, up to 6.', ic: 'food' }], ['Iron, silver and horses', () => { ui = null; }, { sub: 'Iron comes from dark rocks in the hills, once you learn deep picks. A market sells everything. Horses come from a stable, or open grass.', ic: 'iron' }], ['People', () => { ui = null; }, { sub: 'Soldiers need people. More houses and bigger towns bring them in.', ic: 'folk' }], ['Close', () => { ui = null; }]], text: 'Every raid you win gives you some of all three. Trees and rocks are gone for good once you clear them, and you can build there. For more, put up woodcutters, a quarry or a mill, or take more land.' };
 }
+
+const buildZoom = v => G.zoom = clamp(v, .85, 2.35);
+function townBuildings() {
+  const L = [['Hall', HALL.x, HALL.z, HALL.z + 44, 55]];
+  if (G.out && S.R) {
+    for (const [, n, k, [x, z]] of cityPlan(G.out)) L.push([k === 'house' ? 'House' : DIST[k][0], x * 16 + 32, z * 16 + 24, z * 16 + 57, 37 + n * 7]);
+  } else {
+    for (const t of S.town) { const [x,z] = heart(t); L.push([SITE[t[0]][0], x, z, z + 37, 39 + lvl(t) * 6]); }
+    L.push(['Training yard', ...YARD, YARD[1] + 24, 28]);
+  }
+  return L;
+}
+function townWay(b) {
+  const start = tileAt(G.p.x, G.p.z), p = near([b[1], b[3]]), dest = tileAt(...p), F = flow([dest], 0);
+  if (F[start] >= 1e8) return [];
+  const path = [start]; let at2 = start;
+  while (at2 !== dest && path.length < TW * TH) {
+    const [x,z] = mid(at2), next = down(F, { x, z, team: 0 }); if (next < 0) break;
+    at2 = next; path.push(at2);
+  }
+  return at2 === dest ? path : [];
+}
+function goTownBuilding(b) {
+  ui = null; G.wayTo = b; G.wayFrom = -1; G.wayDots = null;
+  if (!townWay(b).length) { G.wayTo = null; return toast('No clear path to ' + b[0].toLowerCase() + '.'); }
+  toast('Follow the dots to ' + b[0].toLowerCase() + '.', 150);
+}
+function townMap() {
+  const L = townBuildings();
+  ui = { k: 'townmap', title: G.out ? RG[G.out].n : 'Your town', text: 'Pick a building to see the way.', points: L, opts: [...L.map(b => [b[0], () => goTownBuilding(b)]), ['Close', () => { ui = null; }]] };
+}
+function wallSuggestion() {
+  if (G.land) return [];
+  const z = G.out ? 53 : 34;
+  return [[11,18],[21,28]].flatMap(([a,b]) => row(at(a,z),at(b,z))).filter(i => !B.has(i) && !whyNot(i));
+}
+function wallOffer() {
+  const L = wallSuggestion(), cost = L.length * PIECE.wall.wood;
+  ui = { k: 'menu', title: 'Auto-build walls', text: L.length ? 'Build short walls on both sides of the road. The road stays open.' : 'There is no clear space along the road.', opts: [
+    ...(L.length && S.wood >= cost ? [[`Build for ${cost} wood`, () => { ui = null; const last = G.piece; G.piece = pieces().indexOf('wall'); raise(L); G.piece = last; }]] : []),
+    ['Back', () => { ui = null; }, { sub: L.length && S.wood < cost ? `You need ${cost} wood.` : '' }]
+  ] };
+}

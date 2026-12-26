@@ -33,3 +33,32 @@ DECK.push(
   { id: 'street', gap: 20, when: () => mine().some(r => prov(r).gov && prov(r).town > 1), run: () => { const r = mine().filter(q => prov(q).gov && prov(q).town > 1)[0], n = prov(r).gov, m = S.men.find(q => q.n === n); if (!m) return; menu3([`There's a new sign in ${RG[r].n}. It says "${n} Street". It's the only street.`, `${n}|People kept getting lost.`], [['It\'s a good street', ends(`${n} puts up a second sign, at the other end, in case.`, () => like(m, 2))], ['Name it after somebody who died here', ends(`It takes ${n} a week to choose, and nobody argues with the choice.`, () => { mind('honor', 1); prov(r).calm = Math.min(100, prov(r).calm + 15); })], ['Take it down', ends('Down it comes. Everyone goes on calling it that.', () => like(m, -1, 'You took down my sign.'))]]); } },
   { id: 'well', gap: 16, when: () => mine().filter(r => r !== 'home').length > 2, run: () => { const [a, b2] = mine().filter(r => r !== 'home').sort((x, y) => prov(x).calm - prov(y).calm); menu3([`${RG[a].n} and ${RG[b2].n} have been sharing a well for a hundred years. This week somebody put a fence around it.`, 'Both sides say it was the other side. There are two fences now.'], [[`It belongs to ${RG[a].n}`, ends('One town cheers. You can hear the other one not cheering from here.', () => { prov(a).calm = Math.min(100, prov(a).calm + 20); prov(b2).calm = Math.max(16, prov(b2).calm - 15); })], ['Dig a second well (10 stone)', ends(S.stone >= 10 ? 'It takes a month. Everybody agrees the old one tastes better.' : 'You haven\'t got the stone, so they dig it with what they have, and argue the entire time.', () => { S.stone = Math.max(0, S.stone - 10); for (const r of [a, b2]) prov(r).calm = Math.min(100, prov(r).calm + 10); })], ['Pull both fences down myself', ends('You\'re there until dark with a hammer. By the end, a few of them are helping.', () => { mind('honor', 1); for (const r of [a, b2]) prov(r).calm = Math.min(100, prov(r).calm + 6); })]]); } }
 );
+
+const CITY_SHAPES = {
+  house: [30, 21, 23, '#bb8a62', '#813e37'], market: [54, 13, 36, '#ba945e', '#963d4a'], forge: [42, 16, 29, '#79727b', '#504758'], school: [44, 25, 31, '#c0aa91', '#46647e'],
+  harbor: [50, 16, 28, '#8b6c57', '#426964'], granary: [37, 23, 30, '#bd9657', '#92643c'], quarters: [50, 20, 28, '#998b73', '#4d6082']
+};
+function citySilhouette(k, n, e = era()) {
+  const key = `city:${k}:${n}:${e}`; if (MAKE[key]) return key;
+  MAKE[key] = () => {
+    const [w, base, d, wall, roof] = CITY_SHAPES[k], h = base + (n - 1) * 8 + e * 3, v = vox(60, h + 26, 44), x = 30 - (w >> 1), z = 22 - (d >> 1);
+    const rim = e === 3 ? '#adad9e' : e === 2 ? '#8d6658' : e === 1 ? '#bea98d' : '#695444';
+    box(v, x, 0, z, w, h, d, (i,j) => hx(j < 3 || j % 9 === 0 ? rim : wall));
+    for (let f = 7; f < h - 2; f += 10) for (let i = 6; i < w - 3; i += 10) box(v, x + i, f, z + d - 1, 4, 4, 2, '#30424f');
+    box(v, 27, 0, z + d - 1, 6, 9, 2, '#483631');
+    if (k === 'market') {
+      for (let i = 0; i < w; i += 5) box(v, x + i, h - 2, z + d - 2, Math.min(5,w - i), 3, 10, i % 10 ? '#f3d19d' : roof);
+    } else if (k === 'forge') {
+      box(v, x + w - 11, h, z + 7, 10, 20, 9, rim); box(v, x + w - 12, h + 19, z + 6, 12, 3, 11, roof);
+    } else if (k === 'school') {
+      box(v, 23, h, 13, 15, 16, 15, rim); box(v, 21, h + 16, 11, 19, 4, 19, roof);
+    } else if (k === 'harbor') {
+      for (const i of [x + 5, x + w - 9]) box(v, i, 0, z + d - 1, 4, h + 14, 4, rim);
+      box(v, x, h + 10, z + d - 1, w, 4, 5, roof);
+    } else if (e < 2) {
+      for (let i = 0; i < 8; i++) box(v, x + i, h + i, z - 1, w - i * 2, 1, d + 2, roof);
+    } else box(v, x - 1, h, z - 1, w + 2, 4, d + 2, roof);
+    return verts(v, { at: [30,0,22] });
+  };
+  return key;
+}
