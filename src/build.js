@@ -13,16 +13,7 @@ function raise(L) {
 }
 function clear(L) { const D = L.filter(i => B.has(i) && !B.get(i).e); if (!D.length) return; G.undo = []; D.forEach(pull); replan(); sfx('door'); save(); }
 function row(a, b) { const x = b % TW - a % TW, z = (b / TW | 0) - (a / TW | 0), h = Math.abs(x) >= Math.abs(z), n = h ? x : z; return Array.from({ length: Math.abs(n) + 1 }, (_, i) => a + Math.sign(n) * i * (h ? 1 : TW)); }
-function sketch(L) { const h = L.length === 1 ? houseAt(L[0]) : -1; if (h >= 0) return houseMenu(h); if (G.raze) { if (L.length === 1 && ST[L[0]] === 1) toast('This one has to stay.'); clear(L); } else raise(L); }
 function endSite() { G.site = 0; G.lift = -1; G.redo = G.cat = 0; G.aim = null; }
-function houseMenu(h) {
-  const t = S.town[h], [n, c, d] = SITE[t[0]], L = lvl(t), mk = makes(t), up2 = L < 3 && upCost(t); ui = { k: 'menu', title: L > 1 ? `${n}, level ${L}` : n, text: mk ? `Makes ${mk[1]} ${RN[mk[0]] || mk[0]} ${S.R ? 'a season' : 'after every raid you win'}.` : d, opts: [
-    ['Move it', () => { ui = null; endSite(); G.site = t[0]; G.lift = h; G.toast = null; G.aim = [t[1] * 16 + 32, t[2] * 16 + 24]; }, { sub: 'Free. Tap where it should go.' }],
-    ...(up2 ? [[`Upgrade to level ${L + 1}`, () => { if (!knows(L < 2 ? 'masonry' : 'steel') || !afford(up2)) return upgradeSite(h); ui = null; G.undo = []; upgradeSite(h); }, { sub: `${cost(up2)}. ${LIFT[t[0]] || 'Makes half as much again.'}${knows(L < 2 ? 'masonry' : 'steel') ? '' : ` Learn ${L < 2 ? 'masonry' : 'steel'} first.`}`, off: !afford(up2) || !knows(L < 2 ? 'masonry' : 'steel') }]] : []),
-    ['Take it down', () => { ui = null; G.undo = []; for (const i of townTiles(t)) ST[i] = 0; S.town.splice(h, 1); if (!CAN[t[0]] || t[0] === 'house') S.razed.push(t[0]); for (const k in c) S[k] += c[k]; bits(t[1] * 16 + 32, 12, t[2] * 16 + 24, 30, ['#d9b27c', '#8a5f3e', '#6b4530'], 3); addFolk(); replan(); sfx('boom'); G.shake = 6; toast(`You get back ${cost(c)}. You can put it up again from Build.`, 260); save(); }, { sub: `You get back ${cost(c)}.${L > 1 ? ' The upgrades are lost.' : ''}` }],
-    ['Leave it', () => { ui = null; }]] };
-}
-function rebuild(k) { if (!afford(SITE[k][1])) return toast(`You need ${cost(SITE[k][1])}.`); endSite(); G.site = k; G.redo = 1; }
 const LIFT = { house: 'One more bed.', smithy: 'Garet can make your weapons even better.', inn: 'A round makes people like you more.', healer: 'People hold on longer in a siege.', mason: 'Everything you build gets tougher.', barracks: 'Beds for 12 more soldiers.', chapel: 'Your lands stay calmer.', gaol: 'Prisoners give in sooner.' };
 function trade() { const O = [[{ wood: 12 }, { silver: 3 }], [{ stone: 12 }, { silver: 3 }], [{ food: 14 }, { silver: 3 }], [{ silver: 5 }, { iron: 4 }], [{ silver: 6 }, { horses: 2 }], [{ silver: 4 }, { wood: 10, stone: 8 }], [{ silver: 4 }, { food: 14 }]]; ui = { k: 'menu', shop: 'trade', title: 'Market', text: `You have ${S.silver} silver.`, opts: [...O.map(([a, z]) => [`${cost(a)} for ${cost(z)}`, () => { if (!afford(a)) return toast(`You need ${cost(a)}.`); spend(a); gainAll(z); save(); trade(); }, { off: !afford(a), ic: Object.keys(z)[0] }]), ['Leave', () => { ui = null; }]] }; }
 function seek(rock) { G.find = { rock: !!rock, end: frames + 1500 }; }
@@ -32,7 +23,7 @@ function stock() {
     ['Food', () => { ui = null; }, { sub: 'Your farmers bring it in on their own. Each house you add means one more farmer, up to 6.', ic: 'food' }], ['Iron, silver and horses', () => { ui = null; }, { sub: 'Iron comes from dark rocks in the hills, once you learn deep picks. A market sells everything. Horses come from a stable, or open grass.', ic: 'iron' }], ['People', () => { ui = null; }, { sub: 'Soldiers need people. More houses and bigger towns bring them in.', ic: 'folk' }], ['Close', () => { ui = null; }]], text: 'Every raid you win gives you some of all three. Trees and rocks are gone for good once you clear them, and you can build there. For more, put up woodcutters, a quarry or a mill, or take more land.' };
 }
 
-const buildZoom = v => G.zoom = clamp(v, .85, 2.35);
+const buildZoom = v => G.zoom = clamp(v, .85, G.top ? 4 : 2.35);
 function townBuildings() {
   const L = [['Hall', HALL.x, HALL.z, HALL.z + 44, 55]];
   if (G.out && S.R) {
@@ -42,35 +33,6 @@ function townBuildings() {
     L.push(['Training yard', ...YARD, YARD[1] + 24, 28]);
   }
   return L;
-}
-function townWay(b) {
-  const start = tileAt(G.p.x, G.p.z), p = near([b[1], b[3]]), dest = tileAt(...p), F = flow([dest], 0);
-  if (F[start] >= 1e8) return [];
-  const path = [start]; let at2 = start;
-  while (at2 !== dest && path.length < TW * TH) {
-    const [x,z] = mid(at2), next = down(F, { x, z, team: 0 }); if (next < 0) break;
-    at2 = next; path.push(at2);
-  }
-  return at2 === dest ? path : [];
-}
-function goTownBuilding(b) {
-  ui = null; G.wayTo = b; G.wayFrom = -1; G.wayDots = null;
-  if (!townWay(b).length) { G.wayTo = null; return toast('No clear path to ' + b[0].toLowerCase() + '.'); }
-  toast('Follow the dots to ' + b[0].toLowerCase() + '.', 150);
-}
-function spreadDots(P, w, h, d) {
-  const mid = w / 2, r = d / 2 + 2, side = P.map(([x]) => Math.abs(x - mid) < w * .06 ? 0 : Math.sign(x - mid)), L = P.map(([x, y], i) => [x + (i % 3 - 1) * 3, y]);
-  const fit = () => L.forEach((q, i) => { q[0] = side[i] ? clamp(q[0], side[i] < 0 ? r : mid + r, side[i] < 0 ? mid - r : w - r) : mid; q[1] = clamp(q[1], r, h - r); });
-  fit();
-  for (let n = 0; n < 300; n++) {
-    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const dx = L[j][0] - L[i][0], dy = L[j][1] - L[i][1], e = hyp(dx, dy) || .1, k = (d + 1 - e) / e / 2; if (k > 0) { L[i][0] -= dx * k; L[i][1] -= (dy || .1) * k; L[j][0] += dx * k; L[j][1] += (dy || .1) * k; } }
-    fit();
-  }
-  return L;
-}
-function townMap() {
-  const all = townBuildings(), L = G.out ? all.filter((b, i) => b[0] !== 'House' || all.findIndex(q => q[0] === 'House') === i) : all;
-  ui = { k: 'townmap', title: G.out ? RG[G.out].n : 'Your town', text: 'Pick a building to see the way.', points: L, opts: [...L.map(b => [b[0], () => goTownBuilding(b)]), ['Close', () => { ui = null; }]] };
 }
 function wallSuggestion() {
   if (G.land) return [];

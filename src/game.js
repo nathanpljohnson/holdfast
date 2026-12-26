@@ -134,7 +134,7 @@ function heroTick(inp) {
 function pressSword() { const p = G.p; if (modeB()) return; if (G.build) { G.build = 0; return; } if (p.st === 'go') swing(p, 0); else if (p.st === 'swing' && p.n < 7) { p.st = 'go'; swing(p, 0); } }
 const ghost = () => { const p = G.p, i = tileAt(clamp(p.x + Math.sin(p.yaw) * 19, 8, W - 8), clamp(p.z + Math.cos(p.yaw) * 19, 8, H - 8)); return i; };
 const canPut = i => !whyNot(i) && !B.has(i);
-const startBuild = () => { G.build = 1; G.raze = G.mv = 0; G.sel = G.sk = G.toast = null; };
+const startBuild = () => openTop();
 function place() { if (G.mv) return; const i = ghost(); if (B.has(i)) clear([i]); else raise([i]); }
 const goHome = () => { if (G.war && !G.war.over) retreat(); travel(null); };
 const askHome = () => G.war && !G.war.over ? say(['Give up this attack and go home?'], null, [['Yes, go home', goHome], ['No, keep fighting', () => {}]]) : goHome();
@@ -150,7 +150,7 @@ function train() {
 }
 function ring() { say([`Ring the bell and ${attacker() ? LORD[attacker()].n + '\'s people' : 'the sellswords'} come now. That's ${list(raidNow())}.`], null, [['Ring it', () => { S.left = 1; sfx('bell'); }], ['Not yet', () => {}]]); }
 function startRaid() {
-  G.raid = 1; G.build = 0; G.sk = null; endSite(); G.wave = []; G.rose = 0; G.by = S.R && S.R.fight ? S.R.ho : attacker() || 'sell'; const o = raidNow(), big = siege(), N = big ? 3 : 2, L = []; for (const k of Object.keys(o).filter(k => KIND[k])) for (let i = 0; i < (o[k] || 0); i++) L.push(k); const flank = S.raid > 0 && season() !== 'spring', P = o.pav || 0; let pi = 0;
+  G.raid = 1; G.build = 0; G.top = G.sk = null; endSite(); G.wave = []; G.rose = 0; G.by = S.R && S.R.fight ? S.R.ho : attacker() || 'sell'; const o = raidNow(), big = siege(), N = big ? 3 : 2, L = []; for (const k of Object.keys(o).filter(k => KIND[k])) for (let i = 0; i < (o[k] || 0); i++) L.push(k); const flank = S.raid > 0 && season() !== 'spring', P = o.pav || 0; let pi = 0;
   L.forEach((k, i) => { const w = KIND[k].boss ? N - 1 : k === 'ram' || k === 'pav' ? 1 : k === 'cat' ? 0 : i % N, f = flank && i % 6 > 3 && !KIND[k].s && k !== 'pav', n = i / N | 0; let x = f ? 72 + n % 3 * 14 : 294 + n % 4 * 17, z = f ? 390 + n % 2 * 16 : 330 - n % 3 * 18; if (k === 'cat') { x = i % 2 ? 372 : 268; z = 418; } else if (KIND[k].s) { x = 320; z = 316; } else if (k === 'pav') { x = 320 + (pi++ - (P - 1) / 2) * 15; z = 336; } else if (frozen() && !G.out) for (let t = 0; t < 30; t++) { const X = 40 + rnd(560), Z = 330 + rnd(100); if (free(X, Z, 1)) { x = X; z = Z; break; } } if (G.out) { z = k === 'cat' ? 640 : 1030 - (330 - Math.min(z, 336)) * .3 - (k === 'pav' ? 26 : 0); if (f) x = n % 2 ? 90 : 550; } if (!free(x, z, 1)) [x, z] = near([x, z], 1); G.wave.push({ at: w * 720 + (k === 'pav' ? 60 : n * 9), k, x, z }); });
   if (!G.wave.some(w => w.at < 720)) G.wave[0].at = 0; S.R ? friendly(rally()[0], rally()[1] - 4) : guests(rally()[0], rally()[1] - 4); garrison(); takePlaces(); sfx('bell'); card(S.run ? `Night ${S.run.n + 1}` : S.final === 1 ? 'The last siege' : big ? 'Siege' : 'They\'re coming', S.final === 1 ? 'Dray brought everyone' : S.R && S.R.cmd && o.chief ? `Led by ${S.R.cmd.n}` : big && attacker() ? `${LORD[attacker()].n} is here in person` : G.out ? 'Up the south road' : frozen() ? 'Across the ice, from everywhere' : flank ? 'Over the bridge and across the ford' : 'Over the bridge'); if (big) hint('ram', 'Arrows barely scratch a ram. Get out there and break it yourself.'); if (G.p.z < 480 && !G.out) toast('The hall is under attack. Get back south!', 260);
 }

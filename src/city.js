@@ -4,14 +4,46 @@ const DIST = {
 }, DK = Object.keys(DIST), CITY = ['', 'Village', 'Town', 'Large town', 'City'], ORD = { grow: ['Grow', 'More people, more food.', ['town', 'granary', 'school']], earn: ['Earn', 'Markets, harbors and better work.', ['harbor', 'market', 'work', 'town']], arm: ['Arm', 'Walls, forges and guards.', ['fort', 'quarters', 'forge', 'town']] };
 const dl = (r, k) => prov(r).d && prov(r).d[k] || 0, distN = r => DK.filter(k => dl(r, k)).length, spotsIn = r => prov(r).town + (RG[r].t === 'city' ? 3 : 1), allD = k => S.R ? LANDS.reduce((n, r) => n + (prov(r).o === 'us' ? dl(r, k) : 0), 0) : 0, distAll = () => DK.reduce((n, k) => n + allD(k), 0);
 const distCost = (r, k) => { const n = (dl(r, k) + 1) * (1 + .06 * distAll()); return { wood: Math.round(16 * n), stone: Math.round(14 * n), ...(dl(r, k) ? { silver: Math.round(5 * n) } : {}) }; }, canD = (r, k) => (k !== 'harbor' || RG[r].t === 'coast') && dl(r, k) < 3 && (dl(r, k) || distN(r) < spotsIn(r));
-function recity(r, f) { const h = G.out === r; if (h) { save(); for (const [, , , [x, z]] of cityPlan(r)) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) ST[at(x + i, z + j)] = 0; } f(); if (h) { cityTiles(r); replan(); for (const u of [G.p, ...G.u]) if (!free(u.x, u.z, u.team)) [u.x, u.z] = near([u.x, u.z]); } }
+function recity(r, f) { const h = G.out === r; if (h) save(); if (prov(r).at) cityPin(r); if (h) { for (const [, , , [x, z]] of cityPlan(r)) for (let i = 0; i < 4; i++) for (let j = 0; j < 3; j++) ST[at(x + i, z + j)] = 0; } f(); if (prov(r).at) cityPin(r); if (h) { cityTiles(r); replan(); for (const u of [G.p, ...G.u]) if (!free(u.x, u.z, u.team)) [u.x, u.z] = near([u.x, u.z]); } }
 function addD(r, k) { const L = prov(r); recity(r, () => { L.d = L.d || {}; L.d[k] = dl(r, k) + 1; }); }
 const cityMakes = (r, o) => { for (const k of DK) { const n = dl(r, k); if (n) for (const q in DIST[k][1]) o[q] = (o[q] || 0) + DIST[k][1][q] * n + (k === 'market' && roadAt(r) ? n : 0); } return o; }, forgeUp = () => 1 + Math.min(.18, .03 * allD('forge'));
 const PLOTS = [33, 38, 43, 48, 53, 58].flatMap(z => [[14, z], [22, z]]).concat([33, 38, 43, 48, 53, 58].flatMap(z => [[9, z], [27, z]])), inPlot = ([x, z], f) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) if (f(x + i, z + j)) return true; return false; };
 const plotsAt = r => { const b = new Set(((S.outs[r] || {}).b || []).map(q => q[0])); return PLOTS.filter(p => !inPlot(p, (x, z) => terra(r, x, z) || b.has(at(x, z)))); };
-const cityPlan = r => { const P = plotsAt(r), L = prov(r); return [...Object.keys(L.d || {}).filter(k => dl(r, k)).map(k => ['bld:' + DIST[k][3], dl(r, k), k]), ...Array.from({ length: [0, 1, 4, 9, 20][L.town] || 1 }, (_, i) => ['bld:house', clamp(L.town - (i / 5 | 0) + (i % 3 === 0 ? 0 : -1), 1, 4), 'house'])].slice(0, P.length).map((q, i) => [...q, P[i]]); };
+const apart = ([x, z], [X, Z]) => Math.abs(x - X) > 4 || Math.abs(z - Z) > 3, outWalls = r => new Set(((S.outs[r] || {}).b || []).map(q => q[0]));
+function cityBad(r, X, Z, b) {
+  if (!(X > 1 && X < TW - 5 && Z < 59)) return 'That\'s too close to the edge.'; if (!(Z > 17)) return 'That\'s too close to the hall.'; if (X > 14 && X < 22) return 'Keep the road clear.'; if (X < 27 && X > 20 && Z < 20) return 'Leave room around the map table.'; let bad = '';
+  inPlot([X, Z], (x, z) => { const t = terra(r, x, z); return bad = t === 2 ? 'That\'s water.' : t === 5 ? 'There\'s rock in the way.' : t ? 'The old wall is in the way.' : b.has(at(x, z)) ? 'You built something there. Take it down first.' : ''; }); return bad;
+}
+function cityPlan(r) {
+  const P = plotsAt(r), L = prov(r), A = L.at || {}, b = L.at && outWalls(r), Q = [...Object.keys(L.d || {}).filter(k => dl(r, k)).map(k => ['bld:' + DIST[k][3], dl(r, k), k, null, k]), ...Array.from({ length: [0, 1, 4, 9, 20][L.town] || 1 }, (_, i) => ['bld:house', clamp(L.town - (i / 5 | 0) + (i % 3 === 0 ? 0 : -1), 1, 4), 'house', null, 'house' + i])].filter(q => A[q[4]] !== 0 || DIST[q[4]]), fits = p => Q.every(q => !q[3] || apart(q[3], p)), put = (q, p, v = cityVariant(...p)) => { q[3] = [p[0], p[1]]; q[5] = v; };
+  if (L.at) for (const q of Q) { const a = A[q[4]]; if (a && !cityBad(r, a[0], a[1], b) && fits(a)) put(q, a, a[2]); }
+  for (const q of Q) if (!q[3]) {
+    let p = P.find(fits); if (!p && L.at && DIST[q[4]]) { for (let z = 33; z < 59 && !p; z++) for (let x = 2; x < 35 && !p; x++) if (fits([x, z]) && !cityBad(r, x, z, b)) p = [x, z]; if (!p) { p = P.find(p => Q.every(o => !o[3] || !DIST[o[4]] || apart(o[3], p))); if (p) for (const o of Q) if (o[3] && !apart(o[3], p)) o[3] = null; } }
+    if (p) put(q, p);
+  }
+  return Q.filter(q => q[3]);
+}
+function cityPin(r) { const L = prov(r), A = {}; for (const [, , , p, k, v] of cityPlan(r)) A[k] = [...p, v]; for (let i = 0; i < ([0, 1, 4, 9, 20][L.town] || 1); i++) A['house' + i] = A['house' + i] || 0; L.at = A; }
+const cityRect = (r, key) => { const q = cityPlan(r).find(q => q[4] === key); return q ? q[3] : null; }, cityAt = (r, x, z) => { const q = cityPlan(r).find(({ 3: [X, Z] }) => x >= X * 16 && x < X * 16 + 64 && z >= Z * 16 && z < Z * 16 + 48); return q ? q[4] : null; };
+function cityWays(r, L) {
+  const keep = [ST, TREES, B], out = at(20, 65), hall = []; ST = new Uint8Array(TW * TH); TREES = new Map(); if (G.out !== r) B = new Map(((S.outs[r] || {}).b || []).map(([i, k, hp]) => [i, { k, hp }]));
+  for (let z = 0; z < 66; z++) for (let x = 0; x < TW; x++) ST[at(x, z)] = terra(r, x, z); for (let z = 13; z < 17; z++) for (let x = 17; x < 23; x++) { ST[at(x, z)] = 1; hall.push(at(x, z)); } ST[tileAt(...OTABLE)] = 1; for (const p of L) inPlot(p, (x, z) => { ST[at(x, z)] = 1; });
+  const f = flow(hall, 0), e = f[out] < 1e8 ? f : flow([out], 0); [ST, TREES, B] = keep; return [f[out] < 1e8, f[at(25, 19)] < 1e8, ...L.map(([x, z]) => f[at(x + 2, z + 3)] < 1e8 || e[at(x + 2, z + 3)] < 1e8)];
+}
+function cityOK(r, key, X, Z) {
+  const P = cityPlan(r), me = P.find(q => q[4] === key), L = P.filter(q => q !== me); if (!me && !DIST[key]) return 'That building isn\'t here.';
+  const bad = cityBad(r, X, Z, G.out === r ? new Set(B.keys()) : outWalls(r)); if (bad) return bad; const hit = L.find(q => !apart(q[3], [X, Z])); if (hit) return Math.abs(hit[3][0] - X) < 4 && Math.abs(hit[3][1] - Z) < 3 ? 'Another building is in the way.' : 'Leave room to walk between buildings.';
+  const spots = L.map(q => q[3]), a = cityWays(r, me ? [...spots, me[3]] : spots), b = cityWays(r, [...spots, [X, Z]]), n = spots.length + 2; return !b[n] ? 'Nobody could walk to the door there.' : a.some((v, i) => i < n && v && !b[i]) ? 'That would block somebody\'s way.' : '';
+}
+function cityPut(r, key, X, Z) {
+  if (cityOK(r, key, X, Z)) return 0; const L = prov(r), h = G.out === r, was = cityRect(r, key), T = h && [...TREES.keys()], f0 = h && flow(hallTiles(), 0), who = h && [G.p, ...G.u].filter(u => f0[tileAt(u.x, u.z)] < 1e8);
+  recity(r, () => { cityPin(r); if (!was) { L.d = L.d || {}; L.d[key] = 1; } L.at[key] = [X, Z, was ? L.at[key][2] : cityVariant(X, Z)]; }); if (!h) { save(); return 1; }
+  const c = new Set(cuts()); for (const i of T) if (!TREES.has(i)) c.add(i); if (was) for (let j = -1; j < 4; j++) for (let i = -1; i < 5; i++) c.add(at(was[0] + i, was[1] + j)); S.cut[r] = [...c]; G.undo = [];
+  const old = G.work; G.work = []; outFolk(); G.work.forEach((w, i) => { if (old[i]) [w.x, w.z, w.yaw] = [old[i].x, old[i].z, old[i].yaw]; }); aside(); if (G.horse) [G.horse.x, G.horse.z] = near([G.horse.x, G.horse.z]); const f = flow(hallTiles(), 0); for (const u of who) if (f[tileAt(u.x, u.z)] >= 1e8) [u.x, u.z] = near(rally());
+  bits(X * 16 + 32, 10, Z * 16 + 24, 30, ['#d9b27c', '#c9b184', '#f1e6cf'], 3); G.shake = 3; sfx(was ? 'axe' : 'level'); save(); return 1;
+}
 function cityTiles(r) { if (!S.R || !RG[r]) return; for (const [, , , [x, z]] of cityPlan(r)) for (let i = -1; i < 5; i++) for (let j = -1; j < 4; j++) { TREES.delete(at(clamp(x + i, 0, TW - 1), z + j)); if (i >= 0 && i < 4 && j >= 0 && j < 3) ST[at(x + i, z + j)] = 1; } }
-const cityFolk = r => { if (!S.R || !RG[r]) return; cityPlan(r).slice(0, 2 + prov(r).town * 4).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); };
+const cityFolk = r => { if (!S.R || !RG[r]) return; cityPlan(r).slice(0, 2 + prov(r).town * 4).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); for (const w of G.work) if (w.v && !free(...w.at, 0)) w.at = near(w.at); if (prov(r).at) aside(); };
 const SPARE3 = () => ({ food: 24 + 2 * eaten(), wood: 45, stone: 40, silver: 14 });
 function doWork(r, k, keep = {}) { const L = prov(r), c = k === 'road' ? !L.road && ROADC : k === 'town' ? L.town < 4 && townCost(r) : k === 'work' ? L.work < 3 && workCost(r) : k === 'fort' ? L.fort < 3 && fortCost(r) : canD(r, k) && distCost(r, k); if (!c || !Object.keys(c).every(q => (S[q] || 0) >= c[q] + (keep[q] || 0))) return ''; spend(c); if (k === 'town') growCity(r); else if (k === 'road') L.road = 1; else if (k === 'work' || k === 'fort') L[k]++; else addD(r, k); return k === 'road' ? 'a paved road' : k === 'town' ? 'more houses' : k === 'work' ? 'better work' : k === 'fort' ? 'better walls' : DIST[k][0].toLowerCase(); }
 function govern(rep) {
@@ -29,7 +61,7 @@ function cityRows(b, r, mk, u) {
 }
 const bigPlace = () => mine().filter(r => r !== 'home').sort((a, b) => distN(b) + prov(b).town - distN(a) - prov(a).town)[0], bossOf = r => prov(r).gov || 'Wren';
 DECK.push(
-  { id: 'fire', gap: 14, when: () => mine().some(r => distN(r) > 1), run: () => { const r = bigPlace(), k = DK.filter(q => dl(r, q)).sort((a, b) => dl(r, b) - dl(r, a))[0], N = DIST[k][0].toLowerCase(); menu3([`A baker in ${RG[r].n} fell asleep. By the time the bell rang, half the street was on fire.`, `${bossOf(r)}|We can save the ${N}, or we can save the houses. There aren't enough buckets for both.`], [['Save the houses', ends(`The ${N} burns until morning. The baker brings everyone bread for a year and never sits down again.`, () => { prov(r).d[k]--; prov(r).calm = Math.min(100, prov(r).calm + 25); mind('mercy', 1); })], [`Save the ${N}`, ends(`It's still standing at sunrise, with nobody left to use it. Forty people move in with their cousins.`, () => { prov(r).calm = Math.max(20, prov(r).calm - 25); S.folk = Math.max(0, S.folk - 4); })], ['Pay the next town for more buckets (12 silver)', ends(S.silver >= 12 ? 'Two hundred strangers turn up with pots, hats and one bathtub. You save nearly everything.' : 'You don\'t have 12 silver. They come anyway, and you owe them one.', () => { S.silver = Math.max(0, S.silver - 12); prov(r).calm = Math.min(100, prov(r).calm + 8); })]]); } },
+  { id: 'fire', gap: 14, when: () => mine().some(r => distN(r) > 1), run: () => { const r = bigPlace(), k = DK.filter(q => dl(r, q)).sort((a, b) => dl(r, b) - dl(r, a))[0], N = DIST[k][0].toLowerCase(); menu3([`A baker in ${RG[r].n} fell asleep. By the time the bell rang, half the street was on fire.`, `${bossOf(r)}|We can save the ${N}, or we can save the houses. There aren't enough buckets for both.`], [['Save the houses', ends(`The ${N} burns until morning. The baker brings everyone bread for a year and never sits down again.`, () => { recity(r, () => prov(r).d[k]--); prov(r).calm = Math.min(100, prov(r).calm + 25); mind('mercy', 1); })], [`Save the ${N}`, ends(`It's still standing at sunrise, with nobody left to use it. Forty people move in with their cousins.`, () => { prov(r).calm = Math.max(20, prov(r).calm - 25); S.folk = Math.max(0, S.folk - 4); })], ['Pay the next town for more buckets (12 silver)', ends(S.silver >= 12 ? 'Two hundred strangers turn up with pots, hats and one bathtub. You save nearly everything.' : 'You don\'t have 12 silver. They come anyway, and you owe them one.', () => { S.silver = Math.max(0, S.silver - 12); prov(r).calm = Math.min(100, prov(r).calm + 8); })]]); } },
   { id: 'street', gap: 20, when: () => mine().some(r => prov(r).gov && prov(r).town > 1), run: () => { const r = mine().filter(q => prov(q).gov && prov(q).town > 1)[0], n = prov(r).gov, m = S.men.find(q => q.n === n); if (!m) return; menu3([`There's a new sign in ${RG[r].n}. It says "${n} Street". It's the only street.`, `${n}|People kept getting lost.`], [['It\'s a good street', ends(`${n} puts up a second sign, at the other end, in case.`, () => like(m, 2))], ['Name it after somebody who died here', ends(`It takes ${n} a week to choose, and nobody argues with the choice.`, () => { mind('honor', 1); prov(r).calm = Math.min(100, prov(r).calm + 15); })], ['Take it down', ends('Down it comes. Everyone goes on calling it that.', () => like(m, -1, 'You took down my sign.'))]]); } },
   { id: 'well', gap: 16, when: () => mine().filter(r => r !== 'home').length > 2, run: () => { const [a, b2] = mine().filter(r => r !== 'home').sort((x, y) => prov(x).calm - prov(y).calm); menu3([`${RG[a].n} and ${RG[b2].n} have been sharing a well for a hundred years. This week somebody put a fence around it.`, 'Both sides say it was the other side. There are two fences now.'], [[`It belongs to ${RG[a].n}`, ends('One town cheers. You can hear the other one not cheering from here.', () => { prov(a).calm = Math.min(100, prov(a).calm + 20); prov(b2).calm = Math.max(16, prov(b2).calm - 15); })], ['Dig a second well (10 stone)', ends(S.stone >= 10 ? 'It takes a month. Everybody agrees the old one tastes better.' : 'You haven\'t got the stone, so they dig it with what they have, and argue the entire time.', () => { S.stone = Math.max(0, S.stone - 10); for (const r of [a, b2]) prov(r).calm = Math.min(100, prov(r).calm + 10); })], ['Pull both fences down myself', ends('You\'re there until dark with a hammer. By the end, a few of them are helping.', () => { mind('honor', 1); for (const r of [a, b2]) prov(r).calm = Math.min(100, prov(r).calm + 6); })]]); } }
 );
@@ -112,14 +144,14 @@ function cityPaved(r) {
   for (const [, , , [x, z]] of cityPlan(r)) for (let j = -1; j < 5; j++) for (let i = -1; i < 5; i++) if (!terra(r, x + i, z + j)) o.add(at(x + i, z + j));
   return o;
 }
-const cityKey = r => S.R && RG[r] && prov(r).o === 'us' ? [era(), prov(r).town, cityPlan(r).length].join('.') : '';
+const cityKey = r => S.R && RG[r] && prov(r).o === 'us' ? [era(), prov(r).town, cityPlan(r).length, prov(r).at ? cityPlan(r).map(q => q[3]).join('/') : ''].join('.') : '';
 const sunk = new Map();
 function cityHides(X, Z, tall) { const p = G.p, lean = 20; return p.x > X - 36 - (X < 320 ? lean : 0) && p.x < X + 36 + (X > 320 ? lean : 0) && p.z < Z + 26 && p.z > Z - 30 - tall * .8; }
 function drawCity(l, o, dk) {
   const e = era(), T = T0();
-  cityPlan(l).forEach(([, n, k, [x0, z0]], i) => {
-    const X = x0 * 16 + 32, Z = z0 * 16 + 24, t = cityVariant(x0, z0), side = X < 320 ? 1 : -1; if (!seen(X, Z, 70)) return;
-    const tall = 4 + cityFloors(n, e) * 10 + (e === 3 ? 26 : 16), id = x0 + ':' + z0, low = lerp(sunk.get(id) || 0, cityHides(X, Z, tall) ? Math.max(0, tall - 12) : 0, .14); sunk.set(id, low);
+  cityPlan(l).forEach(([, n, k, [x0, z0], , t], i) => {
+    const X = x0 * 16 + 32, Z = z0 * 16 + 24, side = X < 320 ? 1 : -1; if (!seen(X, Z, 70)) return;
+    const tall = 4 + cityFloors(n, e) * 10 + (e === 3 ? 26 : 16), id = x0 + ':' + z0, low = lerp(sunk.get(id) || 0, !G.top && cityHides(X, Z, tall) ? Math.max(0, tall - 12) : 0, .14); sunk.set(id, low);
     add(citySilhouette(k, n, e, t), X, -low, Z); if (k === 'harbor') add('boat', X + 6, 0, Z + 40, .4);
     if (dk > .2 && i % 2 === 0) o.lights.push([X, 16, Z + 32, 60, WARM.map(q => q * dk * .6)]);
     if (low < 4 && (k === 'forge' || (e === 2 && k === 'house' && t < 2))) { const sx = k === 'forge' ? X - 18 : X + [8, 12][t], y = 4 + cityFloors(n, e) * 10 + (k === 'forge' ? 32 : 24 + t * 6); for (let q = 0; q < 4; q++) { const u = (T * .3 + q / 4 + i * .13) % 1; add('cube', sx + u * 9, y + u * 30, Z - 12, T + q, (3 + u * 8) * Math.min(1, (1 - u) * 2.5), [0, .1, 0, 0], [.3 + u * .2, .29 + u * .2, .32 + u * .2, 1]); } }
@@ -132,7 +164,7 @@ function drawCity(l, o, dk) {
 
 function growCity(r) {
   const before = prov(r).town;
-  recity(r, () => prov(r).town++);
+  recity(r, () => { const L = prov(r); L.town++; for (const k in L.at) if (!L.at[k]) delete L.at[k]; });
   G.show.push(() => cityMoment(r, before, before + 1));
 }
 const citySkyline = n => Array.from({ length: n * 2 - 1 }, (_, i) => 4 + n + (i % 3 === 0 ? n * 3 : i % 3 * 2));
