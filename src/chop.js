@@ -5,7 +5,7 @@ const jobs = () => { const J = S.jobs ||= {}, k = G.out || 'home'; return J[k] =
 function nodesBy(x, z, k, r) { const L = []; for (const [i, t] of TREES) { if (t.down || crewOf(t) !== k || noBuild(i)) continue; const [a, b] = mid(i), d = hyp(a - x, b - z); if (d < r) L.push([d, i]); } return L.sort((a, b) => a[0] - b[0]).map(q => q[1]); }
 function chopCost(L) {
   if (G.out) return ''; const sum2 = () => { const o = {}; for (const q of S.town.map(makes)) if (q) o[q[0]] = (o[q[0]] || 0) + q[1]; return o; }, a = sum2(); for (const i of L) TREES.get(i).down = 1; const b = sum2(); for (const i of L) delete TREES.get(i).down;
-  return Object.keys(a).filter(k => b[k] < a[k]).map(k => ` After that you make ${b[k]} ${RN[k] || k} ${S.R ? 'a season' : 'a raid'}, not ${a[k]}.`).join('');
+  return Object.keys(a).filter(k => b[k] < a[k]).map(k => ` Then ${b[k]} a ${S.R ? 'season' : 'raid'}, not ${a[k]}.`).join('');
 }
 function chopAct(L, k, label) {
   const busy = jobs().filter(i => L.includes(i)); if (busy.length) return ['Stop clearing', () => { const s = new Set(L); S.jobs[G.out || 'home'] = jobs().filter(i => !s.has(i)); save(); }, { sub: `${busy.length} left to clear.` }];
