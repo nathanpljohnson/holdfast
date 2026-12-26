@@ -20,7 +20,7 @@ function bondTurn(rep, us) {
 const LANDN = 6, homeFoe = () => { const h = holdOf('home'); return h && h !== 'us' && foesP(h, 'us') ? h : null; };
 function homeTurn(rep) {
   const K = gal(), p = homeFoe(); if (K.trib) { const T = K.trib; if (p !== T.p) { K.trib = null; rep.push(`You've stopped paying ${pn(T.p)}. ${p ? '' : 'The sky over Home is clear.'}`.trim()); } else { const s = Math.min(60, Math.ceil(S.silver * .12)), i = Math.min(40, Math.ceil(S.iron * .1)); S.silver -= s; S.iron -= i; K.p[p].build += .5; if (K.us9) K.us9.trib = `${s} silver and ${i} iron paid to ${pn(p)}, because they beat you at Home`; return; } }
-  if (!p || shipsAt('home', p) < LANDN) { K.hb = 0; return; } if ((K.hbT || 0) > K.t) return; K.hb = (K.hb || 0) + 1; if (K.hb === 1) rep.push(`${pn(p)} is getting ready to land at Home. You have a season to clear the sky, or get your walls ready.`); else if (!K.q.some(q => q.k === 'hland')) K.q.unshift({ k: 'hland', by: p, g: Math.round(clamp(14 + shipsAt('home', p) * 2.5, 22, 70)) });
+  if (!p || shipsAt('home', p) < LANDN) { K.hb = 0; return; } if ((K.hbT || 0) > K.t || law9('home')) return; K.hb = (K.hb || 0) + 1; if (K.hb === 1) rep.push(`${pn(p)} is getting ready to land at Home. You have a season to clear the sky, or get your walls ready.`); else if (!K.q.some(q => q.k === 'hland')) K.q.unshift({ k: 'hland', by: p, g: Math.round(clamp(14 + shipsAt('home', p) * 2.5, 22, 70)) });
 }
 function rivalEvent(q) {
   if (q.k !== 'hland') return 0; const K = gal(), p = q.by, h = K.p[p], who = h && h.who || PW[p] && PW[p].who || pn(p), stop = () => { K.hb = 0; K.hbT = K.t + 5; skyPop(); }; if (!h || h.gone || homeFoe() !== p) return stop(), 1; const pay = 120 + worldsOf('us').length * 30;

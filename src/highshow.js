@@ -1,4 +1,12 @@
+function drawCities(o, f, T, sheet) {
+  const K = gal(), U = PS3; for (const w of seen5()) {
+    const n = popOf(w), q = K.w[w]; if (n < 2 || q.rad) continue; const R = big3(w), px = pxOf(R); if (px < 14) continue; const [x, z] = at3(w, f.t), l = hyp(x, z) || 1, fine = !sheet && px > 60, spin = T * (fine ? .05 : .12) + WD[w].r, N = Math.min(px > 60 ? 74 : 30, 4 + n * .85 | 0), C9 = 1 + (n / 24 | 0), s = R / 62;
+    for (let i = 0; i < N; i++) { const c = i % C9, lo = hash(c, WD[w].r * 7 + 3) * 6.28, la = .22 + hash(c, WD[w].r * 5 + 1) * .62, e = .05 + n * .0022, a = lo + (hash(i, 41) - .5) * e * 5 / Math.cos(la) + spin, t = la + (hash(i, 42) - .5) * e * 3.4, h = 1.6 + hash(i, 43) ** 3 * Math.min(9, n * .12), nx = Math.sin(a) * Math.cos(t), ny = Math.sin(t), nz = Math.cos(a) * Math.cos(t), day = -(nx * x + nz * z) / l, lit = q.off ? 0 : day < .12 ? 1 : i % 3 ? 0 : .5, col = lit ? i % 5 ? [1, .8, .42] : [.6, .9, 1] : [.78, .8, .86]; addM('cube', X4.of(X4.t(x + nx * R, ny * R, z + nz * R), X4.y(a), X4.x(-t), X4.s(2.1 * s, 2.1 * s, h * 2 * s)), [0, lit * 1.9, .4, 0], [...col, 1]); if (lit > .9 && i % 6 === 0) o.puffs.push(x + nx * R * 1.03, ny * R * 1.03, z + nz * R * 1.03, 8 * s, 1, .7, .32, .32, 0, 1); }
+  }
+  const L = K.lane; if (L && !sheet && !WD[L.w].hid) { const [x, z] = at3(L.w, f.t), R = big3(L.w); for (let i = 0; i < 9; i++) { const a = hash(i, 51) * 6.28, u = (T * (.05 + hash(i, 52) * .03) + hash(i, 53)) % 1, r = R * 1.5 + Math.abs(u - .5) * 2 * R * 5.5, b = a + (u > .5 ? 2.2 + hash(i, 54) : 0), X = x + Math.sin(b) * r, Z = z + Math.cos(b) * r, y9 = b + (u > .5 ? 0 : 3.14); cube(X, 4, Z, 2.6 * U, 2.4 * U, 6 * U, [[.85, .55, .25], [.4, .65, .75], [.8, .76, .45]][i % 3], .2, y9); cube(X - Math.sin(y9) * 4 * U, 4, Z - Math.cos(y9) * 4 * U, 1.4 * U, 1.4 * U, 2.4 * U, [1, .75, .35], 1.8, y9); } }
+}
 function drawHigh(o, f, T, lab, sheet) {
+  drawCities(o, f, T, sheet);
   const K = gal(), U = PS3, A = K.aim, puff = (x, y, z, r, c, a) => o.puffs.push(x, y, z, r, ...c, a, 0, 1), beam = (p, q, w, c, e, n = 0) => { rod(p, q, w, c, e); if (n) for (let i = 1; i < n; i++) puff(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n, p.z + (q.z - p.z) * i / n, w * 3.2, c, .1); };
   for (const w of seen5()) {
     const q = K.w[w], [x, z] = at3(w, f.t), R = big3(w), near = !sheet || f.sel === w; if (!near && sheet) continue;
