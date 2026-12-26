@@ -163,6 +163,14 @@ function holdPosition(u, sp) {
 
 const squadFit = u => alive(u) && !['bleed', 'kneel', 'down'].includes(u.st);
 const squadManual = u => !u.team && (u.hide || u.held || G.order || !S.autoFight);
+const onOwn = u => !u.team && !u.held && !u.hide && !u.duel && (S.autoFight ? G.order !== 1 : G.order === 2) && !!(G.raid || G.land && (G.order === 2 || foes().some(q => q.mad)));
+function goFight(u, idx, sp) {
+  if (!(G.t - G.seekAt < 30)) { const L = foes().filter(q => (q.raid || q.mad || G.order === 2) && !q.duel); G.seekAt = G.t; G.seek = L.length ? flow(L.map(q => tileAt(q.x, q.z)), 0) : null; }
+  const f = G.seek, d = f ? f[tileAt(u.x, u.z)] : 1e9; if (d < 1e8) { const j = down(f, u); if (j < 0) return false; walk(u, ...mid(j), sp * 1.35); return true; }
+  if (!G.raid || !S.autoFight) return false; const s = G.out ? 1 : -1; if (!u.guard || G.t % 300 === 0) u.guard = near([HALL.x + (idx % 6 - 2.5) * 26, HALL.z + s * (190 - (idx / 6 | 0) % 4 * 20)]);
+  if (hyp(u.guard[0] - u.x, u.guard[1] - u.z) < 8) { face(u, u.x, u.z + s * 60, .08); return true; }
+  if (!G.guard || G.guardAt !== FH) { G.guardAt = FH; G.guard = flow([tileAt(...near([HALL.x, HALL.z + s * 180]))], 0); } const j = hyp(u.guard[0] - u.x, u.guard[1] - u.z) > 60 ? down(G.guard, u) : -1; walk(u, ...(j < 0 ? u.guard : mid(j)), sp * 1.35); return true;
+}
 function squadSight(u, q) {
   const d = hyp(q.x - u.x, q.z - u.z); if (d > 210) return false;
   for (let i = 24; i < d - 10; i += 24) {
@@ -176,7 +184,7 @@ function thinkSquads() {
   const L = G.squads ||= [];
   if (G.t % 25 === 1) {
     for (const team of [0, 1]) {
-      if (!team && !S.autoFight) continue;
+      if (!team && (!S.autoFight || G.raid)) continue;
       const loose = G.u.filter(u => !!u.team === !!team && !u.squad && squadFit(u) && !KIND[u.k].boss && !['ram','cat','keg','crawl'].includes(u.k));
       loose.sort((a, b) => (team ? b.z - a.z : a.z - b.z) || a.x - b.x);
       while (loose.length >= 4) {
@@ -237,7 +245,7 @@ function squadMove(u, sp) {
       return true;
     }
   }
-  if (!u.tgt && q.engaged && !G.raid) return true;
+  if (!u.tgt && q.engaged && !G.raid && !onOwn(u)) return true;
   if (u !== q.leader && squadFit(q.leader) && hyp(u.x - q.leader.x, u.z - q.leader.z) > 55 && !(u.raid && FH[tileAt(q.leader.x, q.leader.z)] > FH[tileAt(u.x, u.z)])) {
     const n = walk(u, q.leader.x, q.leader.z, sp * 1.15);
     if (n > sp * .2) return true;
