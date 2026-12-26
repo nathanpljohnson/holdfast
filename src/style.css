@@ -45,4 +45,4 @@ button{font:inherit;font-weight:700;color:#fff8e6;touch-action:manipulation}img{
 
 #hud #readyfight,#hud #handoff{top:52px;background:#465a35ed}#hud:has(#readyfight:not([hidden])) [data-b=map]{right:92px}
 
-.top #pads,.top #hud .bar{display:none}#hud #topundo{top:106px}
+.top #pads,.top #hud .bar{display:none}#hud #topundo,#hud #toptidy{position:fixed;top:auto;bottom:calc(env(safe-area-inset-bottom) + 224px);right:12px;background:#465a35ed}#hud #toptidy{right:auto;left:12px}

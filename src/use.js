@@ -50,4 +50,4 @@ function cityCard(key) {
   const D = DIST[key], n = D && dl(r, key); if (!n) return null; const c = distCost(r, key), o = m => Object.entries(D[1]).map(([q, v]) => `${v * m + (key === 'market' && roadAt(r) ? m : 0)} ${RN[q] || q}`).join(', '), g = o(n);
   return { n: D[0], lv: n, max: 3, text: `${g ? `Makes ${g} a season. ` : ''}${D[2]}`, acts: [canD(r, key) ? [`Upgrade to level ${n + 1}`, payFor(c, () => { addD(r, key); sfx('level'); toast('It\'s bigger now.'); }), { sub: `${cost(c)}. ${g ? `Makes ${o(n + 1)} a season.` : D[2]}`, off: !afford(c) }] : FULL_UP] };
 }
-function cardOf(t) { return !t || G.land ? null : t.t === 'hall' ? hallCard() : t.t === 'wall' ? wallCard(t.i) : t.t === 'tree' ? treeCard(t.i) : t.t === 'city' ? cityCard(t.key) : G.out ? null : t.t === 'town' ? townCard(t.h) : t.t === 'fix' ? fixCard(t.k) : null; }
+function cardOf(t) { return !t || G.land ? null : t.t === 'tidy' ? tidyCard(t.id) : t.t === 'hall' ? hallCard() : t.t === 'wall' ? wallCard(t.i) : t.t === 'tree' ? treeCard(t.i) : t.t === 'city' ? cityCard(t.key) : G.out ? null : t.t === 'town' ? townCard(t.h) : t.t === 'fix' ? fixCard(t.k) : null; }
