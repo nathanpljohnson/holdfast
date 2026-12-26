@@ -63,10 +63,10 @@ let crew = '';
 function squads() {
   const on = !titleOn && !ui && (G.raid || G.land || hot()) && up(G.p) && men().length > 0 && !G.build && !G.site && !G.duel; if (!on) G.pick = null; $('#squad').hidden = !on; document.body.classList.toggle('aiming', !!G.pick); document.body.classList.toggle('bombing', G.pick === 'air'); if (!on) return;
   if (G.pick === 'air') {
-    if (crew !== 'air-preview') { crew = 'air-preview'; $('#squad').innerHTML = '<button data-s="cancel-air">Cancel</button><button data-s="drop">Drop bombs</button>'; }
+    if (crew !== 'air-preview') { crew = 'air-preview'; $('#squad').innerHTML = '<button data-s="cancel-air">Cancel</button><button data-s="drop">' + (space() && knows('lance') ? 'Fire' : 'Drop bombs') + '</button>'; }
     return;
   }
-  const L = SQUAD.filter(([k]) => squad(k).length).concat(runsLeft() ? [['air', `Bombs (${runsLeft()})`]] : []), key = L.map(q => q[0] === 'air' ? q[1] : q[0]).join() + G.pick; if (key === crew) return; crew = key;
+  const L = SQUAD.filter(([k]) => squad(k).length).concat(runsLeft() ? [['air', `${space() && knows('lance') ? 'Sky lance' : 'Bombs'} (${runsLeft()})`]] : []), key = L.map(q => q[0] === 'air' ? q[1] : q[0]).join() + G.pick; if (key === crew) return; crew = key;
   $('#squad').innerHTML = L.map(([k, n]) => `<button data-s="${k}" class="${G.pick === k ? 'pick' : ''}">${k === 'bow' && S.R && era() ? 'Shooters' : n}</button>`).join('');
 }
 $('#squad').addEventListener('pointerdown', e => { const b = e.target.closest('button'); if (!b) return; e.preventDefault(); if (G.pick === 'air' && performance.now() - bombAt < 400) return; wake(); sfx('blip'); if (b.dataset.s === 'drop') { if (G.airAim) callRun(...G.airAim); G.pick = null; return squads(); } if (b.dataset.s === 'cancel-air') { G.pick = G.airAim = null; return squads(); } if (b.dataset.s === 'air') { G.pick = 'air'; bombAt = performance.now(); aimRun(); toast('Drag anywhere to slide the bombs, or tap a spot.', 180); return squads(); } if (b.dataset.s === 'bow' && era()) return shooterOrders(); G.pick = G.pick === b.dataset.s ? null : b.dataset.s; if (G.pick) toast(G.pick === 'air' ? 'Tap where the bombs should fall.' : 'Tap where they should go, or tap an enemy.', 200); squads(); });

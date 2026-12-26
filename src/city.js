@@ -76,7 +76,7 @@ const CITY_SHAPES = {
 };
 function cityHall(n, e) {
   const [w, base, d, wall, roof] = CITY_SHAPES.hall, h = base + (n - 1) * 8 + e * 3, v = vox(60, h + 26, 44), x = 30 - (w >> 1), z = 22 - (d >> 1);
-  const rim = e === 3 ? '#adad9e' : e === 2 ? '#8d6658' : e === 1 ? '#bea98d' : '#695444';
+  const rim = e === 4 ? '#e4eaec' : e === 3 ? '#adad9e' : e === 2 ? '#8d6658' : e === 1 ? '#bea98d' : '#695444';
   box(v, x, 0, z, w, h, d, (i,j) => hx(j < 3 || j % 9 === 0 ? rim : wall));
   for (let f = 7; f < h - 2; f += 10) for (let i = 6; i < w - 3; i += 10) box(v, x + i, f, z + d - 1, 4, 4, 2, '#30424f');
   box(v, 27, 0, z + d - 1, 6, 9, 2, '#483631');
@@ -93,9 +93,10 @@ const ERA_LOOK = [
   { wall: ['#d9c39a', '#cdb083', '#dccaa6'], trim: '#5c4230', roof: ['#b98f43', '#94503a', '#a67c3c'], glass: '#4a3a2c' },
   { wall: ['#b9b0a0', '#cbbd9f', '#a9a498'], trim: '#7c7568', roof: ['#4a6480', '#5b5478', '#3f6c70'], glass: '#e9c46f' },
   { wall: ['#93473a', '#a6573f', '#7d4038'], trim: '#d2b48c', roof: ['#3d3a40', '#4a4348', '#37383f'], glass: '#f2c469' },
-  { wall: ['#d8d9cf', '#c3cfd2', '#e2d5bd'], trim: '#7f949c', roof: ['#5f8f86', '#8b969b', '#6a9a62'], glass: '#5fa0b8' }
+  { wall: ['#d8d9cf', '#c3cfd2', '#e2d5bd'], trim: '#7f949c', roof: ['#5f8f86', '#8b969b', '#6a9a62'], glass: '#5fa0b8' },
+  { wall: ['#eef1f0', '#dfe7ea', '#d5dfe6'], trim: '#8fa3b0', roof: ['#6fc3d6', '#dfe6ea', '#7fbf9a'], glass: '#63d6f2*' }
 ];
-const cityFloors = (n, e) => [[1, 1, 2, 2], [2, 2, 3, 3], [2, 3, 4, 4], [3, 4, 5, 6]][e][clamp(n, 1, 4) - 1];
+const cityFloors = (n, e) => [[1, 1, 2, 2], [2, 2, 3, 3], [2, 3, 4, 4], [3, 4, 5, 6], [3, 5, 6, 8]][e][clamp(n, 1, 4) - 1];
 function citySilhouette(k, n, e = era(), t = 0) {
   const key = `city:${k}:${n}:${e}:${t}`; if (MAKE[key]) return key;
   MAKE[key] = () => {
@@ -105,7 +106,7 @@ function citySilhouette(k, n, e = era(), t = 0) {
     const block = (bx, by, bz, bw, bh, bd) => {
       box(v, bx, by, bz, bw, bh, bd, (i, j, q) => { const a = i - bx, y = j - by; return hx(e === 0 ? (a < 2 || a > bw - 3 || y % 10 > 7 || (a + y) % 18 === 0 ? trim : wall) : e === 1 ? (by + y < 5 || a < 2 || a > bw - 3 ? trim : wall) : e === 2 ? (y % 10 === 9 ? trim : (a + (y >> 1) % 2 * 3) % 7 === 0 || y % 4 === 3 ? shade(hx(wall), .86) : wall) : y % 10 > 7 ? trim : wall); });
       for (let y = 4; y + 5 < bh; y += 10) {
-        if (e === 3) { box(v, bx + 3, by + y, bz + bd - 1, bw - 6, 4, 1, (i) => hx((i - bx) % 9 === 2 ? trim : (i * 7 + y) % 5 === 0 ? '#f6dfa0*' : L.glass)); box(v, bx + bw - 1, by + y, bz + 3, 1, 4, bd - 6, L.glass); box(v, bx, by + y, bz + 3, 1, 4, bd - 6, L.glass); continue; }
+        if (e > 2) { box(v, bx + 3, by + y, bz + bd - 1, bw - 6, 4, 1, (i) => hx((i - bx) % 9 === 2 ? trim : (i * 7 + y) % 5 === 0 ? '#f6dfa0*' : L.glass)); box(v, bx + bw - 1, by + y, bz + 3, 1, 4, bd - 6, L.glass); box(v, bx, by + y, bz + 3, 1, 4, bd - 6, L.glass); continue; }
         for (let a = 5; a < bw - 6; a += 9) { const lit = e > 0 && (a * 3 + y + t) % 4 === 0; box(v, bx + a, by + y, bz + bd - 1, 5, 5, 1, lit ? '#ffcf73*' : e === 2 ? '#45525c' : e === 1 ? '#3b4a58' : L.glass); if (e) box(v, bx + a - 1, by + y - 1, bz + bd - 1, 7, 1, 2, trim); }
         for (let q = 5; q < bd - 6; q += 10) { box(v, bx + bw - 1, by + y, bz + q, 1, 5, 4, '#3b4650'); box(v, bx, by + y, bz + q, 1, 5, 4, '#3b4650'); }
       }
@@ -128,6 +129,7 @@ function citySilhouette(k, n, e = era(), t = 0) {
       if (t === 0) { box(v, 31, top, z + 12, 2, 14, 2, '#8a8f90'); box(v, 30, top + 13, z + 11, 4, 2, 4, '#ff6a4a*'); }
       else if (t === 1) { box(v, 24, top, z + 10, 12, 3, 10, '#6f5a48'); box(v, 25, top + 3, z + 11, 10, 8, 8, '#a0764f'); } else for (let i = 0; i < 4; i++) box(v, x + 6 + i * 10, top, z + 8 + i % 2 * 7, 5, 4, 5, '#4f7f4c');
     }
+    if (e === 4) { const r = home ? 9 : 11; for (let y = 0; y < r; y++) { const q = Math.sqrt(r * r - y * y) | 0; box(v, 32 - q, top + y, z + (d >> 1) - q, q * 2, 1, q * 2, y % 4 === 3 ? '#8fa3b0' : '#a8e4f2'); } box(v, x, 4, z + d, w, 1, 1, '#63e6ff*'); }
     if (k === 'market') for (let i = 0; i < w; i += 5) box(v, x + i, 10, z + d - 1, Math.min(5, w - i), 3, 9, i % 10 ? '#f3d19d' : accent);
     else if (k === 'forge') { box(v, x + 3, h, z + 5, 12, 30, 12, e ? '#6d6a6c' : '#7c7268'); box(v, x + 2, h + 30, z + 4, 14, 3, 14, '#38343a'); box(v, x + 5, 2, z + d - 1, 11, 9, 2, '#ff8a3c*'); }
     else if (k === 'school') { box(v, 25, h, 14, 14, 26, 14, wall); box(v, 24, h + 26, 13, 16, 3, 16, accent); box(v, 28, h + 29, 17, 8, 8, 8, accent); box(v, 29, h + 14, 28, 6, 6, 1, '#fff1c4*'); }

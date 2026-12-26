@@ -1,5 +1,5 @@
 for (const k of Object.keys(LOOK)) if (/^raider0/.test(k)) { LOOK['crawl' + k.slice(7)] = { ...LOOK[k] }; LOOK['gat' + k.slice(7)] = { ...LOOK[k], beard: 0, cap: '#3a3038' }; }
-TROOP.repeater.e = 2; TROOP.crawl.e = 3;
+TROOP.repeater.e = 2; TROOP.crawl.e = 3; TROOP.walker.e = 4;
 const steam = () => !!(S.R && era() > 1), railOn = () => knows('rail') && !(S.R.railOut > S.R.t);
 function sweepGun(u, q) { const a = Math.atan2(q.x - u.x, q.z - u.z); (G.bursts = G.bursts || []).push({ u, a, n: 9, all: 9, t: 0, d: Math.min(hyp(q.x - u.x, q.z - u.z) + 40, 230) }); if (u.team) hint('gat', 'Repeating guns sweep from one side to the other. Get behind a bank until the crew stops to load.'); }
 function burstTick() { if (!G.bursts || !G.bursts.length) return; for (const b of G.bursts) { if (!alive(b.u)) { b.n = 0; continue; } if (b.t++ % 5) continue; const w = b.a + lerp1(-.42, .42, 1 - b.n / b.all) * (b.u.team ? 1 : .5); b.n--; shoot(b.u, b.u.x + Math.sin(w) * b.d, b.u.z + Math.cos(w) * b.d); } G.bursts = G.bursts.filter(b => b.n > 0); }
@@ -15,6 +15,7 @@ function drawTrain(o, dk) {
   for (let i = 0; i < CARS; i++) { const x = T.x - T.d * (i * CARL + 23); if (x < -60 || x > W + 60 || !seen(x, z, 60)) continue; add(i ? 'wagon' : 'loco', x, 1.5 + Math.sin(frames * .4 + i) * .4, z, T.d > 0 ? Math.PI / 2 : -Math.PI / 2, 1); } if (seen(T.x, z, 90)) o.lights.push([T.x + T.d * 24, 18, z, 110, WARM.map(q => q * (.4 + dk))]);
 }
 function drawSteam(u, q) {
+  if (drawStar(u)) return 1;
   if (u.k === 'crawl') { const j = Math.sin(frames * .5 + u.x) * .5 * (.3 + u.go), dn = u.st === 'dead' ? -u.n * .25 : 0; addM('crawler', X4.of(X4.t(u.x, dn + j, u.z), X4.y(u.yaw), X4.x(u.st === 'wind' ? -.09 : 0)), NOFX, u.flash > 3 ? [1, 1, 1, .6] : u.team ? NOTINT : [.25, .4, .75, .35]); if (u.st === 'wind') danger(u.ax, u.az, KIND.crawl.area, 1 - u.n / KIND.crawl.wind, u.team ? [1, .25, .12] : [.3, .6, 1]); if (alive(u) && (frames + (u.x | 0)) % 22 === 0) (G.puffs = G.puffs || []).push([u.x - Math.sin(u.yaw) * 10, 34, u.z - Math.cos(u.yaw) * 10, 0, 0, 2]); health(u, 40); return 1; }
   if (u.k !== 'gat' && u.k !== 'repeater') return 0; q.off = q.wep = 0; q.arms = [-1.25, -1.25 + (u.st === 'rec' ? Math.sin(frames * .7) * .4 : 0)]; if (u.st !== 'dead') addM('gatling', X4.of(X4.t(u.x + Math.sin(u.yaw) * 13, 0, u.z + Math.cos(u.yaw) * 13), X4.y(u.yaw)), NOFX, NOTINT);
   if (u.st === 'wind' && u.team && u.tgt) { const a = Math.atan2(u.tgt.x - u.x, u.tgt.z - u.z); for (let i = 0; i < 9; i++) for (const r of [60, 110, 160]) { const w = a + lerp1(-.42, .42, i / 8); cube(u.x + Math.sin(w) * r, 3.6, u.z + Math.cos(w) * r, 7, .8, 3, [1, .3, .12], .9, w); } } return 0;
