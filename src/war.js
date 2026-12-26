@@ -69,3 +69,93 @@ function bell() {
   const go = () => { ui = null; S.left = 1; sfx('bell'); }; if (S.run) { ui = { k: 'menu', title: `Night ${S.run.n + 1}`, text: `Coming: ${list(raidNow())}.`, opts: [['Bring them on', go], ['End the run here', () => { ui = null; runOver(); }, { sub: `You've held ${S.run.n}.` }], ['Not yet', () => { ui = null; }]] }; return; }
   if (!canRun()) return ring(); ui = { k: 'menu', title: 'The bell', opts: [['Ring for the next raid', () => { ui = null; ring(); }], ['Endless nights', () => { ui = null; startRun(); }, { sub: `Raids that keep getting bigger. Your hall goes back to normal after.${S.best ? ` Best: ${S.best}.` : ''}` }], ['Not now', () => { ui = null; }]] };
 }
+
+const FORMATIONS = {
+  line: ['Line', 'Shooters stand in two rows ahead of the fighters.'],
+  cover: ['Behind cover', 'Shooters take the banks. Fighters wait behind them.'],
+  wedge: ['Wedge', 'Fighters lead with shooters behind.'],
+  spread: ['Spread', 'Leave space between soldiers.']
+};
+function battleFormationMenu() {
+  const enemy = foes(), heavy = enemy.some(u => ['cannon', 'crawl', 'cat'].includes(u.k)), cover = banks().some(b => !b.e), pick = heavy ? 'spread' : cover ? 'cover' : enemy.some(u => KIND[u.k].shoot) ? 'wedge' : 'line';
+  const reason = { spread: 'They have heavy weapons. Spread out.', cover: 'The banks can stop incoming shots.', wedge: 'Close the distance to their shooters.', line: 'Your shooters have a clear field.' };
+  const keys = ['line', cover ? 'cover' : 'wedge', 'spread']; if (!keys.includes(pick)) keys[1] = pick;
+  ui = { k: 'menu', title: 'Choose a formation', text: 'Pick how your troops line up.', opts: keys.map(k => [FORMATIONS[k][0] + (k === pick ? ' · Recommended' : ''), () => { ui = null; deployLine(k); }, { sub: k === pick ? reason[k] : FORMATIONS[k][1] }]) };
+}
+function deployLine(k) {
+  const p = G.p, L = squad('bow'), F = squad('close'), facing = G.war?.plan === 'flank' && p.z < 900 ? 1 : -1;
+  G.order = 1; G.formation = k; G.fireOrder = null;
+  for (const [group, shooting] of [[L, true], [F, false]]) {
+    const width = Math.max(1, Math.ceil(group.length / 2));
+    group.forEach((u, i) => {
+      const row = i / width | 0, col = i % width, spread = k === 'spread' ? 34 : 22;
+      let x = p.x + (col - (Math.min(width, group.length - row * width) - 1) / 2) * spread;
+      let z = p.z + facing * ((shooting !== (k === 'wedge') ? 45 : 5) - row * 20 - (k === 'wedge' ? Math.abs(x - p.x) * .4 : 0));
+      if (shooting && k === 'cover') {
+        const bank = banks().filter(b => !b.e && Math.abs(b.z - p.z) < 180).sort((a, b) => hyp(a.x - x, a.z - z) - hyp(b.x - x, b.z - z))[0];
+        if (bank) { x = bank.x + (col % 3 - 1) * 12; z = bank.z - facing * (13 + row * 15); }
+      }
+      u.row = row; u.held = 0; u.tgt = u.focus = null;
+      u.post = near([clamp(x, 12, W - 12), clamp(z, 12, H - 12)]); u.pf = flow([tileAt(...u.post)], 0);
+    });
+  }
+}
+function shiftLine(who, q) {
+  const L = squad(who); if (!L.length) return;
+  const x = L.reduce((n, u) => n + (u.post?.[0] ?? u.x), 0) / L.length, z = L.reduce((n, u) => n + (u.post?.[1] ?? u.z), 0) / L.length;
+  for (const u of L) {
+    u.post = near([clamp(q[0] + (u.post?.[0] ?? u.x) - x, 12, W - 12), clamp(q[1] + (u.post?.[1] ?? u.z) - z, 12, H - 12)]);
+    u.pf = flow([tileAt(...u.post)], 0); u.tgt = u.focus = null; u.held = 1;
+  }
+  G.mark = { x: q[0], z: q[1], n: 180 }; toast('Hold here.', 100);
+}
+function shooterOrders() {
+  ui = { k: 'menu', title: 'Shooters', text: 'Give your shooters an order.', opts: [
+    ['Hold fire', () => orderFire('hold')],
+    ['Volley', () => orderFire('volley')],
+    ['By rows', () => orderFire('rows')],
+    ['Volley, then charge', () => orderFire('rush')],
+    ['Move shooters', () => { ui = null; G.pick = 'bow'; toast('Drag to place the shooters.'); }],
+    ['Back', () => { ui = null; }]
+  ] };
+}
+function orderFire(k) {
+  ui = null; G.fireOrder = k; G.volley = null;
+  const L = squad('bow'); if (!L.length) return;
+  const width = Math.ceil(L.length / 2);
+  L.forEach((u, i) => { if (u.st === 'wind') u.st = 'go'; u.row ??= i < width ? 0 : 1; });
+  toast(k === 'hold' ? 'Hold fire.' : 'Wait for a clear shot.', 100);
+}
+function fireOrders() {
+  const order = G.fireOrder; if (!order || order === 'hold') return;
+  const L = squad('bow'), E = foes().filter(u => !u.duel), ready = u => u.cd <= 0 && u.st === 'go', target = u => E.find(q => hyp(q.x - u.x, q.z - u.z) < KIND[u.k].r && (q.mad || !q.home || q.z > 680));
+  if (!G.volley) {
+    if (!L.some(u => ready(u) && target(u))) return;
+    G.volley = { at: G.t + 24, row: 0 };
+  }
+  if (G.t < G.volley.at) return;
+  let hits = 0;
+  for (const u of L) {
+    if (order === 'rows' && u.row !== G.volley.row || !ready(u)) continue;
+    const q = target(u); if (!q) continue;
+    face(u, q.x, q.z, 9); u.tgt = q; shoot(u, q.x, q.z);
+    const s = G.shots.at(-1);
+    s.vx = (q.x - u.x) / 18; s.vz = (q.z - u.z) / 18; s.n = 18;
+    u.st = 'rec'; u.n = KIND[u.k].rec; u.cd = KIND[u.k].cd; hits++;
+  }
+  if (order === 'rows' && !G.volley.row) { G.volley.row = 1; G.volley.at = G.t + 36; return; }
+  G.volley = null; G.fireOrder = 'hold';
+  if (order === 'rush' && hits) {
+    G.order = 2; G.fireOrder = null;
+    for (const u of men()) if (!u.hide) u.held = 0;
+    toast('Charge!', 100);
+  }
+}
+function holdPosition(u, sp) {
+  if (hyp(u.x - u.post[0], u.z - u.post[1]) > 3) { follow(u, ...u.post, Math.min(sp, hyp(u.x - u.post[0], u.z - u.post[1]))); return; }
+  const q = u.tgt, K = KIND[u.k];
+  if (q && hyp(q.x - u.x, q.z - u.z) < K.r) {
+    const off = face(u, q.x, q.z, K.turn || .16);
+    if (off < .4 && u.cd <= 0 && !(K.shoot && G.fireOrder)) wind(u);
+  }
+}

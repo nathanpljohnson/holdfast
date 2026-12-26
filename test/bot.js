@@ -64,6 +64,29 @@ function kinSuite() {
   for (const id of ['word1', 'stick', 'fair']) for (const p of [0, 1, 2]) { fresh(2); if (id === 'word1') S.R.fam.kids[0].age = 6; const e = DECK.find(q => q.id === id); is('event ' + id, e.when()); e.run(); says(() => p); }
 }
 const grow = (n, old) => { if (old) { S.R.old = { n: null, t: S.R.t, blood: old === 1 }; S.R.line = [{ n: 'The first', tr: S.R.me.tr, lands: 4 }]; } for (let e = 0; e < n; e++) { for (const k in TECH) if (TECH[k].a <= 3 + e) S.tech[k] = 1; is('not ripe before the works ' + e, !ripe() && /^To start the age/.test(nextAge())); S.town.push([['library', 'pmill', 'cpit'][e], 3, 30, 2]); is('ripe ' + e, ripe()); newEra(); S.R.t += 20; if (e + 1 < n) S.R.ch[CLOSE[e + 1]] = S.R.t; } G.show = []; };
+function formationSuite() {
+  labHall(2); const go = labFight('pier', 'rail', 55, 1, { gunner: 8, guard: 4 }); go(); for (let i = 0; i < 28; i++) tick(inp);
+  is('three formation cards with one recommendation', ui && ui.opts.length === 3 && ui.opts.filter(o => o[0].includes('Recommended')).length === 1);
+  ui = null; G.p.x = 320; G.p.z = 1200; deployLine('line');
+  const L = squad('bow'), rows = new Set(L.map(u => u.row));
+  G.u = G.u.filter(u => !u.team);
+  orderFire('hold'); for (const u of men()) { [u.x, u.z] = u.post; u.st = 'go'; u.cd = 0; }
+  const enemy = foe('infantry', 320, 940, { hp: 5000 });
+  G.u.push(enemy); enemy.mad = 1;
+  for (let i = 0; i < 600; i++) {
+    G.t++; enemy.z = 940 + Math.min(i / 4, 144);
+    for (const u of L) unit(u, 0);
+    fireOrders();
+  }
+  is('two rows hold for ten seconds', rows.size === 2 && L.every(u => hyp(u.x - u.post[0], u.z - u.post[1]) <= 3) && !G.shots.length);
+  enemy.z = 1060; orderFire('volley'); const bursts = [];
+  for (let i = 0; i < 60; i++) { G.t++; const n = G.shots.length; fireOrders(); if (G.shots.length > n) bursts.push(G.shots.length - n); }
+  is('volley leaves and reaches its target together', bursts.length === 1 && bursts[0] === L.length && G.shots.every(s => s.n === 18));
+  G.shots = []; for (const u of L) { u.st = 'go'; u.cd = 0; } orderFire('rows'); const beats = [];
+  for (let i = 0; i < 90; i++) { G.t++; const n = G.shots.length; fireOrders(); if (G.shots.length > n) beats.push(i); }
+  is('row order has two separate beats', beats.length === 2 && beats[1] - beats[0] === 36);
+  LAB = null; ui = null;
+}
 function armsSuite() {
   for (let e = 0; e < AGE_ARMS.length; e++) {
     labHall(e); S.R.t += 6;
@@ -86,7 +109,7 @@ function armsSuite() {
   save(); S = stored(); setup(); is('named fighter roles survive a save', S.men.every(m => ['bow', 'spear'].includes(m.k)));
 }
 function eraSuite() {
-  armsSuite();
+  armsSuite(); formationSuite();
   const says = f => { let n = 0; while (ui && n++ < 60) { if (ui.k === 'realm') { ui = null; break; } look(); answer(f && (L => Math.min(L - 1, f(L)))); } if (ui) { oops.add('stuck ' + (ui.title || ui.lines)); ui = null; } };
   let OLD = 1; const next = (all = 1) => { king(); open2(() => 0); rich(); G.show = []; for (const r of ['salt', 'grass', 'toll', 'pits', 'oldwood']) seize(r, 'us'); S.R.t = 30; S.R.end = 'free'; if (all) for (const k in TECH) if (TECH[k].a < 4) S.tech[k] = 1; S.R.fam.kids.push({ n: 'Rowan', age: 30 }); kinFix(); is('no guns yet', era() === 0 && !HOUSE.vael.fight.includes('musk') && house('sea').st === 'gone'); const n0 = mine().length; grow(1, OLD); is('your land is left alone', mine().length === n0); rich(); for (const r of RK) reveal(r, 2); };
   next(); is('the age has come', era() === 1 && HOUSE.vael.fight.includes('musk') && !HOUSE.vael.fight.includes('archer')); is('ships landed', held2('sea').length > 1 && house('sea').st === 'war' && mine().includes('home')); is('learning opens', ageOf() === 4); openRealm('learn'); look(); is('new things listed', ui.opts.some(o => /Hand guns/.test(o[0]))); S.weps = ['sword']; S.learn = 400; for (const k of ['match', 'cannon', 'earth', 'press']) is('learn ' + k, study(k) === 1); is('you get a gun', S.weps.includes('gun') && wep() === 'gun'); openRealm('army'); look(); is('gunners listed', ui.opts.some(o => /gunners/.test(o[0]))); ui = null; rich(); putUp('barracks'); S.bar = {}; is('train gunners', drillMen('gunner', 1) === 3 && drillMen('cannon', 1) === 3); { const b0 = income().black || 0; putUp('pmill'); is('mill makes powder', (income().black || 0) > b0); }
