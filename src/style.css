@@ -46,3 +46,5 @@ button{font:inherit;font-weight:700;color:#fff8e6;touch-action:manipulation}img{
 #hud #readyfight,#hud #handoff{top:52px;background:#465a35ed}#hud:has(#readyfight:not([hidden])) [data-b=map]{right:92px}
 
 .top #pads,.top #hud .bar{display:none}#hud #topundo,#hud #toptidy{position:fixed;top:auto;bottom:calc(env(safe-area-inset-bottom) + 224px);right:12px;background:#465a35ed}#hud #toptidy{right:auto;left:12px}
+#o.title .ver{font-size:12px;opacity:.8}
+body.bombing .ab,body.bombing #pad{display:none}body.bombing #squad{left:0;right:0;width:max-content;margin:auto;bottom:calc(env(safe-area-inset-bottom) + 34px);grid-auto-flow:column;gap:14px}body.bombing #squad button{min-height:60px;padding:0 24px;border-radius:30px;font-size:16px;background:rgba(30,20,35,.75)}body.bombing #squad [data-s=drop]{background:#b8432f;border-color:#fff}

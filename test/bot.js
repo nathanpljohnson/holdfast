@@ -357,6 +357,7 @@ function tuningSuite() {
   G.u.push(foe('rifle', 500, 540));
   const oil = S.oil, aim = suggestRun(); previewRun(...aim);
   is('bomb preview targets the thickest group and spends nothing', aim[0] < 250 && runStrip(...aim).length === 5 && S.oil === oil && !(G.air || []).length);
+  aimRun(); const cam0 = [...G.airCam]; previewRun(aim[0] + 40, aim[1]); is('a tap never moves the view', String(cam0) === String(G.airCam)); aimRun(); slideRun(20, -30, 100, 100); is('a small slide keeps the view still', G.airAim[0] === aim[0] + 20 && G.airAim[1] === aim[1] - 30 && String(cam0) === String(G.airCam)); slideRun(200, 0, 100, 100); is('the view follows past the edge', G.airCam[0] === G.airAim[0] - 100); G.airAim = null;
   callRun(...aim);
   is('confirmed run drops on the preview strip', S.oil === oil - 3 && G.zones.length === 5 && runStrip(...aim).every(([x,z]) => G.zones.some(q => q.x === x && q.z === z)));
   is('planes are tougher in the testing scene', foes()[0].max > KIND.rifle.hp);

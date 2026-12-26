@@ -22,6 +22,8 @@ function suggestRun() {
   return best || [clamp(G.p.x,40,W-40),clamp(G.p.z-90,80,H-70)];
 }
 function previewRun(x,z) { return G.airAim = [clamp(x,40,W-40),clamp(z,80,H-70)]; }
+function aimRun() { previewRun(...suggestRun()); G.airCam = [...G.airAim]; }
+function slideRun(dx, dz, mx, mz) { const [x, z] = previewRun(G.airAim[0] + dx, G.airAim[1] + dz), c = G.airCam; c[0] = clamp(c[0], x - mx, x + mx); c[1] = clamp(c[1], z - mz, z + mz); }
 function addPlane(x, z, ours) { const d = ours ? -1 : 1, v = ours ? 7 : 5, from = z - d * 430; (G.air = G.air || []).push({ x, z: from, d, v, ours, hp: 90, to: z }); sfx('engine'); for (const [X, at2] of runStrip(x,z,d)) { drop(X, at2, 26, Math.round((at2 - from) * d / v) + 14, ours ? 70 : 24, ours ? { ours: 1, ball: 1 } : { ball: 1, bd: 22, hd: 5 }); } }
 function callRun(x, z) { if (!runsLeft()) return toast('No planes left for this fight.'); G.airAim = null; G.runs = (G.runs || 0) + 1; S.oil -= 3; addPlane(clamp(x, 40, W - 40), z, 1); G.mark = { x, z, n: 120, u: null }; toast('Here they come!', 90); return 1; }
 function planeHit(u, s) { for (const p of G.air || []) if (!p.ours && !p.out && hyp(p.x - u.x, p.z - u.z) < 210) { if (u !== G.p && !(knows('skygun') && rnd(1) < .4)) return; p.hp -= u === G.p ? Math.max(18, s.dmg) : 12; p.flash = 6; if (p.hp <= 0) { p.out = 1; did('plane'); drop(p.x, p.z + p.d * 60, 44, 34, 80, { ours: 1, ball: 1 }); sfx('boom'); toast('You got it! Mind your head!', 140); } return; } }
