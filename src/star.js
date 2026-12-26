@@ -26,9 +26,10 @@ const bowlOf = id => /^[tf]_/.test(id) || id === 'rook' ? 'bowl' : /_/.test(id) 
 MAKE.rocket = () => { const v = vox(26, 92, 26); for (let y = 6; y < 88; y++) ball(v, 13, y, 13, y < 62 ? 8 : Math.max(1, 8 - (y - 62) * .28), y % 22 < 3 ? '#b8473a' : '#eef1ee', .5); for (const [x, z, w, d] of [[1, 12, 6, 2], [19, 12, 6, 2], [12, 1, 2, 6], [12, 19, 2, 6]]) box(v, x, 0, z, w, 22, d, '#b8473a'); box(v, 10, 48, 20, 6, 6, 2, '#63e6ff*'); return verts(v, { at: [13, 0, 13] }); };
 MAKE.moondome = () => { const v = vox(56, 32, 56); for (let y = 0; y < 28; y++) { const r = Math.sqrt(Math.max(0, 26 * 26 - y * y)); for (let i = 0; i < 56; i++) for (let j = 0; j < 56; j++) { const d = hyp(i - 28, j - 28); if (d < r && d > r - 2.6) box(v, i, y, j, 1, 1, 1, y % 9 === 0 || (i + j) % 19 === 0 ? '#8c99a5' : y < 4 ? '#c4ced5' : '#a8dbe8'); } } box(v, 24, 0, 50, 8, 10, 5, '#5f6a75'); return verts(v, { at: [28, 0, 28] }); };
 function beamShot(u, s) { s.beam = 1; (G.beams = G.beams || []).push({ x: u.x, z: u.z, X: s.x + s.vx * s.n, Z: s.z + s.vz * s.n, n: 9, team: u.team, y: u.k === 'drone' ? 30 : 15 }); }
-function callLance(x, z) { (G.lances = G.lances || []).push({ x, z, n: 78 }); runStrip(x, z).forEach(([X, Z], i) => drop(X, Z, 34, 44 + i * 9, 150, { ours: 1, ball: 1, lance: 1 })); sfx('tell'); }
+function callLance(x, z) { (G.lances = G.lances || []).push({ x, z, n: 78 }); runStrip(x, z).forEach(([X, Z], i) => drop(X, Z, shipN() > 3 ? 45 : 34, 44 + i * 9, 150, { ours: 1, ball: 1, lance: 1 })); sfx('tell'); }
 const PODK = ['raider', 'archer', 'raider', 'archer'];
 function starTick() {
+  if (G.p.mech && G.duel) climbOut();
   if (G.beams) G.beams = G.beams.filter(b => --b.n > 0);
   if (G.lances) { for (const l of G.lances) if (--l.n === 0) for (const [i, w] of [...B]) { const [x, z] = mid(i); if (w.e && Math.abs(x - l.x) < 44 && Math.abs(z - l.z) < 110) hitBuild(i, 240); } G.lances = G.lances.filter(l => l.n > 0); }
   if (!space() || !(G.land || G.raid)) { G.pods = null; G.podN = 0; return; } const h = G.war?.h || G.by; if (!HOUSE[h] || militaryAge(h) < 4) return;
@@ -39,15 +40,17 @@ function starTick() {
 function drawStar(u) {
   if (u.k === 'drone') { const dn = u.st === 'dead' ? Math.max(3, 30 - u.n) : 30 + Math.sin(frames * .09 + u.x) * 3; addM('drone', X4.of(X4.t(u.x, dn, u.z), X4.y(u.yaw + frames * .02)), NOFX, u.flash > 3 ? [1, 1, 1, .6] : u.team ? NOTINT : [.25, .4, .75, .35]); cube(u.x, 2, u.z, 12, .5, 12, [.1, .1, .14]); health(u, 44); return 1; }
   if (u.k !== 'walker') return 0;
-  const w = Math.sin(u.walk || 0) * (u.go || 0), dn = u.st === 'dead' ? Math.max(-26, -u.n * .8) : 0, tint = u.flash > 3 ? [1, 1, 1, .6] : u.team ? NOTINT : [.25, .4, .75, .35]; addM('walker', X4.of(X4.t(u.x, 24 + dn + Math.abs(w) * 2, u.z), X4.y(u.yaw), X4.x(u.st === 'wind' ? -.12 : 0)), NOFX, tint);
+  const w = Math.sin(u.walk || 0) * (u.go || 0), dn = u.st === 'dead' ? Math.max(-26, -u.n * .8) : u.up || 0, tint = u.flash > 3 ? [1, 1, 1, .6] : u.team ? NOTINT : [.25, .4, .75, .35]; addM('walker', X4.of(X4.t(u.x, 24 + dn + Math.abs(w) * 2, u.z), X4.y(u.yaw), X4.x(u.st === 'wind' ? -.12 : 0)), NOFX, tint); if (u.me) { cube(u.x, 51 + dn + Math.abs(w) * 2, u.z, 6, 1.6, 16, [.85, .16, .18], .2, u.yaw); cube(u.x, 45 + dn + Math.abs(w) * 2, u.z, 6, 1.6, 25, [.85, .16, .18], .2, u.yaw); }
   for (const s of [-1, 1]) { const X = u.x + Math.cos(u.yaw) * s * 11 + Math.sin(u.yaw) * w * s * 9, Z = u.z - Math.sin(u.yaw) * s * 11 + Math.cos(u.yaw) * w * s * 9; if (dn > -14) { cube(X, 15 + dn, Z, 6, 30, 7, [.45, .5, .56], 0, u.yaw); cube(X, 2, Z, 10, 4, 14, [.3, .34, .4], 0, u.yaw); } }
   if (u.st === 'wind') danger(u.ax, u.az, KIND.walker.area, 1 - u.n / KIND.walker.wind, u.team ? [1, .25, .12] : [.3, .6, 1]); health(u, 56); return 1;
 }
 function drawSpace(o) {
-  for (const b of G.beams || []) { const d = hyp(b.X - b.x, b.Z - b.z), a = Math.atan2(b.X - b.x, b.Z - b.z); cube((b.x + b.X) / 2, b.y, (b.z + b.Z) / 2, .5 + b.n * .22, .5 + b.n * .22, d, b.team ? [1, .45, .3] : [.4, .9, 1], 2.4, a); }
+  for (const b of G.beams || []) { const d = hyp(b.X - b.x, b.Z - b.z), a = Math.atan2(b.X - b.x, b.Z - b.z); const w = b.big ? b.n * 1.1 : .5 + b.n * .22; cube((b.x + b.X) / 2, b.y, (b.z + b.Z) / 2, w, w, d, b.team ? [1, .45, .3] : b.big ? [.7, .97, 1] : [.4, .9, 1], 2.4, a); if (b.big) o.lights.push([(b.x + b.X) / 2, 30, (b.z + b.Z) / 2, 200, [.5, .9, 1]]); }
   for (const z of G.zones) if (z.lance && z.n < 9) { cube(z.x, 130, z.z, 26 - z.n, 260, 26 - z.n, [.55, .95, 1], 2.6); o.lights.push([z.x, 30, z.z, 150, [.5, .9, 1]]); }
   for (const p of G.pods || []) if (seen(p.x, p.z, 80)) { const y = p.n > 0 ? p.n * 5 : 0; addM('pod', X4.of(X4.t(p.x, y, p.z), X4.y(0)), NOFX, NOTINT); if (y) cube(p.x, y + 44, p.z, 9, 26, 9, [1, .6, .25], 2); }
-  if (!S.R) return; if (!realm() && LV('pad')) for (const t of S.town) if (t[0] === 'pad') { const [x, z] = heart(t); add('rocket', x + 20, 24, z - 4, 0, .8); }
+  for (const z of G.zones) if (z.rock && z.n < 60) { const X = z.x + z.n * 2.4, Z = z.z - z.n * 3; add('boulder', X, z.n * 6, Z, z.n * .15, 1.5); add('glow', X + 5, z.n * 6 + 14, Z - 7, z.n, 11, GLO, [1, .55, .2, 1]); }
+  if (G.mech && !G.p.mech && seen(G.mech.x, G.mech.z, 40)) { drawMech(G.mech); outline(G.mech.x, G.mech.z, 34, 34, [1, .86, .4]); }
+  drawShip(o); if (!S.R) return;
   if (!moonNow()) return; for (const [x, z] of [[26, 190], [614, 250], [18, 470], [622, 560]]) if (seen(x, z, 60)) add('moondome', x, 0, z, 0, 1.3);
 }
 function moonSky(o) { Object.assign(o, { top: [.01, .01, .03], low: [.05, .06, .11], fog: [.05, .06, .1], sun: [1.2, 1.2, 1.16], amb: [.3, .33, .42], cloud: 0, rain: 0, snow: 0, wind: 0, night: 1.4, rays: 0, fogd: 520 }); }

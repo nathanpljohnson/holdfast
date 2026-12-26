@@ -10,7 +10,7 @@ function skyFix() {
   if (on === had) return; for (const L of [RK, LANDS]) for (const r of OK2) { const i = L.indexOf(r); if (on && i < 0) L.push(r); if (!on && i >= 0) L.splice(i, 1); } for (const r of ['salt', 'pier']) LAY.touch[r][on ? 'add' : 'delete']('gull');
 }
 const skyOff = () => { starOff(); for (const L of [RK, LANDS]) for (const r of OK2) { const i = L.indexOf(r); if (i >= 0) L.splice(i, 1); } for (const r of ['salt', 'pier']) LAY.touch[r].delete('gull'); };
-const canBomb = () => flight() && knows('bombs') && LV('airfield') > 0, runsLeft = () => !canBomb() || !(G.land || G.raid) ? 0 : Math.max(0, Math.min(LV('airfield') + 1 + LV('pad') - (G.runs || 0), Math.floor((S.oil || 0) / 3)));
+const canBomb = () => flight() && knows('bombs') && LV('airfield') > 0, runsLeft = () => !canBomb() || !(G.land || G.raid) ? 0 : Math.max(0, Math.min(LV('airfield') + 1 + LV('pad') + (shipN() > 0 ? 1 : 0) - (G.runs || 0), Math.floor((S.oil || 0) / 3)));
 const runStrip = (x,z,d = -1) => Array.from({length:5}, (_, i) => [x + (i % 2 ? 9 : -9), z + d * (i * 36 - 60)]);
 function suggestRun() {
   const L = foes().filter(u => !u.duel && u.st !== 'kneel');
