@@ -58,6 +58,16 @@ function goTownBuilding(b) {
   if (!townWay(b).length) { G.wayTo = null; return toast('No clear path to ' + b[0].toLowerCase() + '.'); }
   toast('Follow the dots to ' + b[0].toLowerCase() + '.', 150);
 }
+function spreadDots(P, w, h, d) {
+  const mid = w / 2, r = d / 2 + 2, side = P.map(([x]) => Math.abs(x - mid) < w * .06 ? 0 : Math.sign(x - mid)), L = P.map(([x, y], i) => [x + (i % 3 - 1) * 3, y]);
+  const fit = () => L.forEach((q, i) => { q[0] = side[i] ? clamp(q[0], side[i] < 0 ? r : mid + r, side[i] < 0 ? mid - r : w - r) : mid; q[1] = clamp(q[1], r, h - r); });
+  fit();
+  for (let n = 0; n < 300; n++) {
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const dx = L[j][0] - L[i][0], dy = L[j][1] - L[i][1], e = hyp(dx, dy) || .1, k = (d + 1 - e) / e / 2; if (k > 0) { L[i][0] -= dx * k; L[i][1] -= (dy || .1) * k; L[j][0] += dx * k; L[j][1] += (dy || .1) * k; } }
+    fit();
+  }
+  return L;
+}
 function townMap() {
   const L = townBuildings();
   ui = { k: 'townmap', title: G.out ? RG[G.out].n : 'Your town', text: 'Pick a building to see the way.', points: L, opts: [...L.map(b => [b[0], () => goTownBuilding(b)]), ['Close', () => { ui = null; }]] };

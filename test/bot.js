@@ -34,6 +34,7 @@ function townWaySuite() {
   const b = townBuildings().find(b => b[0] === 'Barracks'), path = townWay(b);
   is('town map routes around buildings to a door', path.length > 2 && path[0] === tileAt(G.p.x, G.p.z) && path.at(-1) === tileAt(...near([b[1], b[3]])) && path.slice(1).every(i => !shut(i, 0)));
   townMap(); is('town map lists the real buildings', ui.points.length === S.town.length + 2 && ui.opts.length === ui.points.length + 1);
+  for (const n of [3, 11, 16]) { const P = Array.from({ length: n }, (_, i) => i ? [i % 2 ? 90 : 250, 60 + (i >> 1) * 9] : [170, 20]), D = spreadDots(P, 336, 250, 44); is('town map dots stay apart ' + n, D.every((a, i) => D.every((b, j) => i === j || hyp(a[0] - b[0], a[1] - b[1]) > 38) && a[0] > 20 && a[0] < 316 && a[1] > 20 && a[1] < 230 && (!i || a[0] < 168 === P[i][0] < 168))); }
   const offer = wallSuggestion(), wood = S.wood;
   wallOffer(); ui.opts[0][1]();
   is('wall suggestion builds each clear tile and preserves road', offer.length > 3 && offer.every(i => B.get(i)?.k === 'wall') && !B.has(at(19,34)) && S.wood === wood - 2 * offer.length);

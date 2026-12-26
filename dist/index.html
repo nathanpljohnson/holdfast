@@ -43,7 +43,7 @@ button{font:inherit;font-weight:700;color:#fff8e6;touch-action:manipulation}img{
 #edge{position:fixed;width:26px;height:26px;margin:-13px;pointer-events:none;background:#e2553f;clip-path:polygon(50% 0,100% 100%,50% 74%,0 100%);filter:drop-shadow(0 0 3px #000)}
 #hud #townmap{top:156px}#hud #buildzoom{position:absolute;right:0;top:54px;display:flex;gap:6px}#hud #buildzoom[hidden]{display:none}#hud #buildzoom button{position:static;min-width:44px;padding:0;font-size:19px}.building #hud #townmap{top:104px}
 #townnames{position:fixed;inset:0;overflow:hidden;pointer-events:none}#townnames span{position:absolute;transform:translate(-50%,-50%);padding:2px 6px;border-radius:5px;background:#241c18b8;color:#fff1d0;white-space:nowrap;font-size:12px;text-shadow:0 1px #241c18}
-.townplan{position:relative;height:clamp(160px,31vh,280px);border:2px solid #a78664;border-radius:8px;margin:6px 0 12px;background:linear-gradient(90deg,#a9ac79 44%,#c9af8a 44% 56%,#a9ac79 56%)}.townplan button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#3f5932;color:white;font-weight:bold}.townplan button:focus-visible{z-index:1;outline:3px solid #fff4d7}
+.townplan{position:relative;height:clamp(160px,31vh,280px);border:2px solid #a78664;border-radius:8px;margin:6px 0 12px;background:linear-gradient(90deg,#a9ac79 44%,#c9af8a 44% 56%,#a9ac79 56%)}.townplan button{position:absolute;transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#3f5932;color:white;font-weight:bold}.townplan button:focus-visible{z-index:1;outline:3px solid #fff4d7}
 #hud #citysize{top:209px}.growth{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;color:#483324;text-align:center}.growth>div{background:#e6cfa6;border-radius:8px;padding:8px}.skyline{display:flex;align-items:end;justify-content:center;gap:2px;height:40px;margin:0 auto 5px;border-bottom:3px solid #7c6046}.skyline i{width:10px;background:#8a5b43;border-top:4px solid #533c33}
 #o .townplan button{width:44px;border-radius:50%;background:#3f5932;min-height:44px;height:44px;padding:0;text-align:center;border:2px solid #f9eacf}
 #hud #readyfight,#hud #handoff{top:52px;background:#465a35ed}#hud:has(#readyfight:not([hidden])) [data-b=map]{right:92px}</style></head>
@@ -1216,6 +1216,16 @@ function goTownBuilding(b) {
 ui = null; G.wayTo = b; G.wayFrom = -1; G.wayDots = null;
 if (!townWay(b).length) { G.wayTo = null; return toast('No clear path to ' + b[0].toLowerCase() + '.'); }
 toast('Follow the dots to ' + b[0].toLowerCase() + '.', 150);
+}
+function spreadDots(P, w, h, d) {
+const mid = w / 2, r = d / 2 + 2, side = P.map(([x]) => Math.abs(x - mid) < w * .06 ? 0 : Math.sign(x - mid)), L = P.map(([x, y], i) => [x + (i % 3 - 1) * 3, y]);
+const fit = () => L.forEach((q, i) => { q[0] = side[i] ? clamp(q[0], side[i] < 0 ? r : mid + r, side[i] < 0 ? mid - r : w - r) : mid; q[1] = clamp(q[1], r, h - r); });
+fit();
+for (let n = 0; n < 300; n++) {
+for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) { const dx = L[j][0] - L[i][0], dy = L[j][1] - L[i][1], e = hyp(dx, dy) || .1, k = (d + 1 - e) / e / 2; if (k > 0) { L[i][0] -= dx * k; L[i][1] -= (dy || .1) * k; L[j][0] += dx * k; L[j][1] += (dy || .1) * k; } }
+fit();
+}
+return L;
 }
 function townMap() {
 const L = townBuildings();
@@ -2834,7 +2844,7 @@ inp.x = inp.y = inp.atk = 0; if (ui.k === 'say') { const [a, b] = ui.lines[ui.i]
 else if (ui.k === 'title') el.innerHTML = `<div><h1>HOLDFAST</h1><p>Build it. Then keep it.</p></div><div class="opts">${ui.opts.map(btn).join('')}</div>`;
 else if (ui.k === 'note') el.innerHTML = `<div class="menu"><h2>${esc(ui.title)}</h2><p>${esc(ui.text)}</p><textarea id="note" rows="5">${esc(ui.v)}</textarea><div class="opts">${ui.opts.map(btn).join('')}</div></div>`;
 else if (ui.k === 'citymoment') el.innerHTML = `<div class="menu"><h2>${esc(ui.title)}</h2><p>${esc(ui.text)}</p><div class="growth">${[ui.before,ui.after].map(n => `<div><div class="skyline">${citySkyline(n).map(h => `<i style="height:${h * 2}px"></i>`).join('')}</div><strong>${CITY[n]}</strong></div>`).join('')}</div><div class="opts">${ui.opts.map(btn).join('')}</div></div>`;
-else if (ui.k === 'townmap') el.innerHTML = `<div class="menu"><h2>${esc(ui.title)}</h2><p>${esc(ui.text)}</p><div class="townplan">${ui.points.map((b,i) => `<button data-i="${i}" aria-label="${esc(b[0])}" style="--x:${clamp(b[1] / W * 100, 8, 92)}%;--y:${clamp((b[2] - (G.out ? 185 : 500)) / (G.out ? 850 : 560) * 100, 10, 90)}%">${i + 1}</button>`).join('')}</div><div class="opts">${ui.opts.map((o,i) => btn(i < ui.points.length ? [`${i + 1}. ${o[0]}`, o[1]] : o, i)).join('')}</div></div>`;
+else if (ui.k === 'townmap') { el.innerHTML = `<div class="menu"><h2>${esc(ui.title)}</h2><p>${esc(ui.text)}</p><div class="townplan">${ui.points.map((b,i) => `<button data-i="${i}" aria-label="${esc(b[0])}">${i + 1}</button>`).join('')}</div><div class="opts">${ui.opts.map((o,i) => btn(i < ui.points.length ? [`${i + 1}. ${o[0]}`, o[1]] : o, i)).join('')}</div></div>`; const T = el.querySelector('.townplan'), w = T.clientWidth, h = T.clientHeight; spreadDots(ui.points.map(b => [b[1] / W * w, (b[2] - (G.out ? 185 : 500)) / (G.out ? 850 : 560) * h]), w, h, 44).forEach(([x, y], i) => { T.children[i].style.left = x + 'px'; T.children[i].style.top = y + 'px'; }); }
 else if (ui.k === 'photo') el.innerHTML = `<div class="opts shots">${ui.opts.map(btn).join('')}</div>`;
 else if (ui.k === 'realm') { const was = el.querySelector('.realm'), at3 = el.scr = was ? { ...el.scr, [el.dataset.shop]: was.scrollTop } : {}, y = at3[ui.shop] || 0; el.innerHTML = realmHTML(); el.dataset.shop = ui.shop; drawMap(); el.querySelector('.realm').scrollTop = y; }
 else { el.innerHTML = `<div class="menu"><h2>${esc(ui.title)}</h2>${ui.text ? `<p>${esc(ui.text)}</p>` : ''}${(ui.rows || []).map(r => `<div class="row${r[2] ? ' ok' : ''}"><span>${esc(r[0])}</span><b>${esc(r[1])}</b></div>`).join('')}${(ui.notes || []).length ? `<div class="notes">${ui.notes.map(n => `<p>${esc(n)}</p>`).join('')}</div>` : ''}<div class="opts${ui.grid ? ' grid' : ''}">${ui.opts.map(btn).join('')}</div></div>`; if (scroll) el.querySelector('.opts').scrollTop = scroll; }
@@ -2883,7 +2893,9 @@ function buildingNames() {
 const el = $('#townnames'), p = G.p, L = titleOn || ui || G.land || G.raid ? [] : townBuildings().filter(b => (G.build || G.site || hyp(p.x - b[1], p.z - b[2]) < 145) && seen(b[1], b[2], 25));
 while (el.children.length < L.length) el.append(document.createElement('span'));
 while (el.children.length > L.length) el.lastChild.remove();
-L.forEach((b,i) => { const [x,y] = project(b[1], b[4], b[2]), n = el.children[i]; if (n.textContent !== b[0]) n.textContent = b[0]; n.style.left = x * 100 + '%'; n.style.top = y * 100 + '%'; });
+if (!L.length) return;
+const taken = [...document.querySelectorAll('#hud > :not(#buildzoom), #hud #buildzoom button, #toast, #card, #edge, #pads button, #pad')].map(e => e.getBoundingClientRect()).filter(r => r.width);
+L.map((b,i) => { const [x,y] = project(b[1], b[4], b[2]), n = el.children[i]; if (n.textContent !== b[0]) n.textContent = b[0]; n.style.left = x * 100 + '%'; n.style.top = y * 100 + '%'; return [hyp(p.x - b[1], p.z - b[2]), n]; }).sort((a, b) => a[0] - b[0]).map(([, n]) => [n, n.getBoundingClientRect()]).forEach(([n, r]) => { const hit = r.left < 2 || r.right > innerWidth - 2 || taken.some(q => r.left < q.right + 3 && r.right > q.left - 3 && r.top < q.bottom + 3 && r.bottom > q.top - 3); n.style.visibility = hit ? 'hidden' : ''; if (!hit) taken.push(r); });
 }
 let shelf = ''; const tag = o => ['wood', 'stone'].filter(k => o[k]).map(k => `${o[k]}<img src="${icon(k)}" alt="${k}">`).join(' '), more = () => G.out ? [] : [...(!S.keep && S.raid > 4 ? ['keep'] : []), ...S.razed, 'cat'];
 function tools(on) {
