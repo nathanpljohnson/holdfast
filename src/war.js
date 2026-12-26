@@ -230,15 +230,15 @@ function squadMove(u, sp) {
   u.tgt = t && squadFit(t) ? t : null;
   if (u.squadPost) {
     const d = hyp(u.x - u.squadPost[0], u.z - u.squadPost[1]);
-    if (d > 8 && (q.back > G.t || !u.tgt || hyp(u.x - t.x, u.z - t.z) > 48)) { walk(u, ...u.squadPost, sp); return true; }
-    if (q.back > G.t) return true;
+    if (d > 8 && (q.back > G.t || !u.tgt || hyp(u.x - t.x, u.z - t.z) > 48)) { if (walk(u, ...u.squadPost, sp) > sp * .2) return true; u.squadPost = null; }
+    if (u.squadPost && q.back > G.t) return true;
     if (K.shoot && u.tgt && hyp(u.x - t.x, u.z - t.z) < K.r) {
       if (face(u, t.x, t.z) < .4 && u.cd <= 0) wind(u);
       return true;
     }
   }
   if (!u.tgt && q.engaged && !G.raid) return true;
-  if (u !== q.leader && squadFit(q.leader) && hyp(u.x - q.leader.x, u.z - q.leader.z) > 55) {
+  if (u !== q.leader && squadFit(q.leader) && hyp(u.x - q.leader.x, u.z - q.leader.z) > 55 && !(u.raid && FH[tileAt(q.leader.x, q.leader.z)] > FH[tileAt(u.x, u.z)])) {
     const n = walk(u, q.leader.x, q.leader.z, sp * 1.15);
     if (n > sp * .2) return true;
   }

@@ -33,7 +33,7 @@ function townWorld() { ST[tileAt(...PIT)] = 1; for (const t of S.town || []) for
 const door = ([, x, z]) => [x * 16 + 32, z * 16 + 60];
 function siteAt() { const p = G.p,  q = G.aim || [p.x + Math.sin(p.yaw) * 44, p.z + Math.cos(p.yaw) * 38], x = Math.round(q[0] / 16 - 2), z = Math.round(q[1] / 16 - 1.5); return [G.site, clamp(x, 1, TW - 5), clamp(z, 34, TH - 5)]; }
 function siteOK(t) {
-  const [, x, z] = t, L = townTiles(t), own = lifted(), keep = [PIT, WREN, TABLE, BELL, YARD, [440, 940], [232, 924], [320, 916], [HOMES[0][0], HOMES[0][1] + 24], [HOMES[1][0], HOMES[1][1] + 24], [HOMES[2][0], HOMES[2][1] + 24], ...S.town.filter((_, i) => i !== G.lift).map(door)]; if (z < 36 || (x + 4 > 17 && x < 23)) return 0; const [a, b] = [x * 16, z * 16]; if (keep.some(([u, v]) => u > a - 14 && u < a + 78 && v > b - 14 && v < b + 62)) return 0;
+  const [, x, z] = t, L = townTiles(t), own = lifted(), keep = [PIT, TABLE, BELL, YARD, [320, 916], [HOMES[0][0], HOMES[0][1] + 24], [HOMES[1][0], HOMES[1][1] + 24], [HOMES[2][0], HOMES[2][1] + 24], ...S.town.filter((_, i) => i !== G.lift).map(door)]; if (z < 36 || (x + 4 > 17 && x < 23)) return 0; const [a, b] = [x * 16, z * 16]; if (keep.some(([u, v]) => u > a - 14 && u < a + 78 && v > b - 14 && v < b + 62)) return 0;
   return L.every(i => { const X = i % TW, Z = i / TW | 0; return (!ST[i] || own.includes(i)) && !B.has(i) && !(X >= FARM[0] - 1 && X <= FARM[0] + FARM[2] && Z >= FARM[1] - 1 && Z <= FARM[1] + FARM[3]); });
 }
 const spots = () => [[320, 540], [320, 1030], [YARD[0], YARD[1] + 24], [BELL[0], BELL[1] + 24], [TABLE[0], TABLE[1] + 22], [PIT[0], PIT[1] + 24], ...S.town.map(door)], canGet = L => { const T = TREES; TREES = new Map(); const f = flow(hallTiles(), 0); TREES = T; return L.map(q => f[tileAt(...q)] < 1e8); };
@@ -94,7 +94,7 @@ function mount() { const p = G.p, h = G.horse; if (!h) return; p.ride = 1; p.x =
 function unseat() { const p = G.p; if (!p.ride) return; p.ride = 0; Object.assign(G.horse, { x: p.x, z: p.z, yaw: p.yaw, flee: hot() ? 1 : 0 }); }
 function horseTick() {
   const p = G.p, h = G.horse; if (!h) return; if (p.ride) { h.x = p.x; h.z = p.z; h.yaw = p.yaw; h.go = p.go; h.walk = p.walk * .7; if (p.go > .6 && p.st !== 'down') for (const u of foes()) if (hyp(u.x - p.x, u.z - p.z) < 17 && !(u.tr > G.t) && !KIND[u.k].s) { u.tr = G.t + 80; did('trample'); hurt(u, 12 * (1 + perk('rider')), p.x, p.z, { hero: 1, heavy: 1, kb: 5 }); sfx('hit'); G.shake = 4; } return; }
-  h.go = (h.go || 0) * .8; if (h.flee) { const [x, z] = G.land ? [350, 1010 + south()] : [440, 940]; if (hyp(h.x - x, h.z - z) < 6) h.flee = 0; else { const d = hyp(x - h.x, z - h.z); h.yaw = Math.atan2(x - h.x, z - h.z); h.x += (x - h.x) / d * 2.6; h.z += (z - h.z) / d * 2.6; h.go = 1; h.walk = (h.walk || 0) + .3; } }
+  h.go = (h.go || 0) * .8; if (h.flee) { const [x, z] = G.land ? [350, 1010 + south()] : near([440, 940]); if (hyp(h.x - x, h.z - z) < 6) h.flee = 0; else { const d = hyp(x - h.x, z - h.z); h.yaw = Math.atan2(x - h.x, z - h.z); h.x += (x - h.x) / d * 2.6; h.z += (z - h.z) / d * 2.6; h.go = 1; h.walk = (h.walk || 0) + .3; } }
 }
 
 const inTrap = u => { const t = S.plan; return t.t === 'ice' ? Math.abs(u.z - 496) < 24 && Math.abs(u.x - t.x) < 104 && Math.abs(u.x - 320) > 32 : hyp(u.x - t.x, u.z - t.z) < (t.t === 'amb' ? 120 : 60); }, trapReady = () => G.raid && S.plan && !S.plan.used && foes().some(inTrap);

@@ -1,6 +1,9 @@
 const piece = () => pieces()[G.piece % pieces().length], price = P => [P.wood && P.wood + ' wood', P.stone && P.stone + ' stone'].filter(Boolean).join(', '), houseAt = i => G.land || G.out ? -1 : S.town.findIndex(t => townTiles(t).includes(i)), lifted = () => G.lift >= 0 ? townTiles(S.town[G.lift]) : [];
 function whyNot(i) { if (G.land || noBuild(i)) return G.out ? 'That\'s too close to the edge.' : 'You can only build on your side of the river.'; if (standing(i)) return TREES.get(i).rock ? 'Break this rock first. You\'ll get stone for it.' : 'Chop this tree down first. You\'ll get wood for it.'; return ST[i] ? 'Something\'s already here.' : ''; }
-function aside() { for (const u of [G.p, ...G.u, ...G.work]) { if (u.st === 'dead' || u.in || free(u.x, u.z, u.team || 0)) continue; let q = null; for (let r = 10; r < 110 && !q; r += 8) for (let a = 0; a < 12 && !q; a++) { const x = u.x + Math.sin(a * .5236) * r, z = u.z + Math.cos(a * .5236) * r; if (free(x, z, u.team || 0)) q = [x, z]; } [u.x, u.z] = q || rally(); } }
+function aside() { for (const u of [G.p, ...G.u, ...G.work]) { if (u.st === 'dead' || u.in || free(u.x, u.z, u.team || 0)) continue; let q = null; for (let r = 10; r < 110 && !q; r += 8) for (let a = 0; a < 12 && !q; a++) { const x = u.x + Math.sin(a * .5236) * r, z = u.z + Math.cos(a * .5236) * r; if (free(x, z, u.team || 0)) q = [x, z]; } [u.x, u.z] = q || rally(); } if (G.horse && !G.p.ride) [G.horse.x, G.horse.z] = near([G.horse.x, G.horse.z]); }
+function makeRoom() {
+  const p = G.p; if (p.go < .2) return; for (const w of [...G.u, ...G.work]) { if (w.team || w.in || w.st === 'dead' || w.st === 'bleed') continue; const dx = w.x - p.x, dz = w.z - p.z, d = hyp(dx, dz); if (d > 24) continue; const s = Math.sin(p.yaw), c = Math.cos(p.yaw), side = dx * c - dz * s >= 0 ? 1 : -1; move(w, c * side * 1.7, -s * side * 1.7); }
+}
 function pull(i) { const P = PIECE[B.get(i).k], [x, z] = mid(i); S.wood += P.wood; S.stone += P.stone || 0; B.delete(i); bits(x, 8, z, 8, '#d9b27c'); }
 function raise(L) {
   const k = piece(), P = PIECE[k]; let n = 0, why = '';
