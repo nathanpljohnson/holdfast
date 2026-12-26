@@ -75,7 +75,7 @@ const CITY_SHAPES = {
   harbor: [50, 16, 28, '#8b6c57', '#426964'], granary: [37, 23, 30, '#bd9657', '#92643c'], quarters: [50, 20, 28, '#998b73', '#4d6082']
 };
 function cityHall(n, e) {
-  const [w, base, d, wall, roof] = CITY_SHAPES.hall, h = base + (n - 1) * 8 + e * 3, v = vox(60, h + 26, 44), x = 30 - (w >> 1), z = 22 - (d >> 1);
+  const [w, base, d, wall0, roof0] = CITY_SHAPES.hall, wall = e > 3 ? '#cfd9de' : wall0, roof = e > 3 ? '#58b4ca' : roof0, h = base + (n - 1) * 8 + e * 3, v = vox(60, h + 26, 44), x = 30 - (w >> 1), z = 22 - (d >> 1);
   const rim = e === 4 ? '#e4eaec' : e === 3 ? '#adad9e' : e === 2 ? '#8d6658' : e === 1 ? '#bea98d' : '#695444';
   box(v, x, 0, z, w, h, d, (i,j) => hx(j < 3 || j % 9 === 0 ? rim : wall));
   for (let f = 7; f < h - 2; f += 10) for (let i = 6; i < w - 3; i += 10) box(v, x + i, f, z + d - 1, 4, 4, 2, '#30424f');
@@ -86,6 +86,7 @@ function cityHall(n, e) {
   }
   box(v, 18, h, 10, 24, 10, 24, wall);
   box(v, 16, h + 10, 8, 28, 4, 28, e > 1 ? '#495963' : roof);
+  if (e > 3) { for (let y = 0; y < 11; y++) { const q = Math.sqrt(121 - y * y) | 0; box(v, 30 - q, h + 13 + y, 22 - q, q * 2, 1, q * 2, y % 4 === 3 ? '#8fa3b0' : '#a8e4f2'); } box(v, x, 4, z + d, w, 1, 1, '#63e6ff*'); box(v, x, h - 4, z + d, w, 1, 1, '#63e6ff*'); }
   box(v, 24, 0, z + d, 12, 11, 2, '#493628');
   return verts(v, { at: [30,0,22] });
 }
