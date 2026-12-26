@@ -48,6 +48,17 @@ function themed(o, n) {
 }
 const scouts = () => { const k = theme(S.raid), a = attacker(); return k && !(S.loss > 1) ? `${a ? LORD[a].n + '\'s' : 'Their'} scouts saw ${COUNTER[k][0]}. ${COUNTER[k][1]}` : ''; };
 
+const STALL = 900;
+function stallTick() {
+  if (G.duel) return;
+  const L = G.u.filter(u => u.raid && alive(u)), Q = G.stall || (G.stall = { t: 0, long: 0, hp: 1e9, hall: 1e9, far: 1e9, wave: 1e9, n: 0, b: 0 }); Q.t++; Q.long++; if (G.wt % 30) return;
+  const hp = L.reduce((a, u) => a + u.hp, 0), hall = seat().hall, far = L.reduce((a, u) => a + Math.min(400, FH[tileAt(u.x, u.z)] || 0), 0), wave = G.wave.length, b = [...B.values()].reduce((a, q) => a + q.hp, 0) + men().reduce((a, u) => a + u.hp, 0) + G.p.hp;
+  if (wave < Q.wave || hp < Q.hp - .5 || hall < Q.hall || far < Q.far - 1) { Q.t = Q.long = 0; Q.hp = hp; Q.hall = hall; Q.far = far; Q.wave = wave; } else if (b < Q.b - .5) Q.t = 0; Q.b = b;
+  if (Q.t < STALL && Q.long < STALL * 5) return; const n = Q.n + 1; G.stall = null;
+  if (n > 2) { for (const u of L) { u.st = 'dead'; u.n = 30; } G.wave = []; toast('The rest of them lost their nerve and ran.', 300); return; }
+  for (const q of G.wave) q.at = G.wt; const s = G.out ? 1 : -1; L.forEach((u, i) => { const p = near([HALL.x + (i % 8 - 3.5) * 24, HALL.z + s * (120 + (i >> 3) * 18)], 1); Object.assign(u, { x: p[0], z: p[1], st: 'go', n: 0, kx: 0, kz: 0, cd: 20, jam: 0, slip: 0, mark: null, tgt: null, hide: 0, seenTarget: null, squadPost: null }); bits(p[0], 6, p[1], 6, '#c9b184'); });
+  G.stall = { t: 0, long: 0, hp: 1e9, hall: 1e9, far: 1e9, wave: 1e9, n, b: 0 }; if (L.length) { sfx('bell'); toast('They found another way in. They\'re at the hall!', 300); }
+}
 function near(q, team = 0) { const [x, z] = q; if (free(x, z, team)) return [x, z]; for (let r = 8; r < 150; r += 8) for (let a = 0; a < 12; a++) { const X = x + Math.sin(a * .5236) * r, Z = z + Math.cos(a * .5236) * r; if (free(X, Z, team)) return [X, Z]; } return [x, z]; }
 const SQUAD = [['all', 'Everyone'], ['close', 'Fighters'], ['bow', 'Archers']], squad = who => men().filter(u => !u.hide && u.k !== 'ram' && (who === 'all' || (who === 'bow') === !!KIND[u.k].shoot));
 function send(who, q, prey) {
