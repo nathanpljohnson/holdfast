@@ -24,7 +24,7 @@ const FACT9 = {
   law: ['Finders keepers', 'By law, a dead satellite still belongs to whoever launched it, for good. You can\'t even clean it up without asking.']
 }, FACTK = Object.keys(FACT9);
 const facts9 = () => { const K = gal(); return K.fct = K.fct || {}; };
-function real9(id) { const F = facts9(); if (F[id]) return 0; F[id] = 1; gal().fnew = id; if (Object.keys(F).length === 1) hint('real9', 'That one\'s real. Look at What\'s real in Projects.'); return 1; }
+function real9(id) { if (!gal()) return 0; const F = facts9(); if (F[id]) return 0; F[id] = 1; gal().fnew = id; if (Object.keys(F).length === 1) hint('real9', 'That one\'s real. Look at What\'s real in Projects.'); return 1; }
 const realLine = () => { const K = gal(), id = K.fnew; if (!id) return []; delete K.fnew; return [`<p class="real9"><b>This one's real.</b> ${esc(FACT9[id][1])}</p>`]; };
 function realTab(b, back) { const F = facts9(), n = FACTK.filter(k => F[k]); return listOf(null, [line('What\'s real', `${n.length} of ${FACTK.length}`), `<p>${esc(n.length ? 'You\'ve used these. People in our world have built them, tested them, or done the sums.' : 'When you use something real out here, it goes on this list.')}</p>`, ...n.map(k => `<p class="real9"><b>${esc(FACT9[k][0])}.</b> ${esc(FACT9[k][1])}</p>`), back]); }
 
