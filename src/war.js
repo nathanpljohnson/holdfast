@@ -14,7 +14,7 @@ function warned(k) {
 }
 function wade(u) {
   if (u.k === 'keg' && !u.wet) { u.wet = 1; sfx('splash'); bits(u.x, 6, u.z, 8, ['#bfe3ee', '#5a93d6'], 2); float('Soaked!', u.x, 34, u.z); }
-  if (u.k !== 'ram') return 0; u.fill = (u.fill || 0) + 1; if (u.fill > 100) { u.fill = 0; B.delete(tileAt(u.x, u.z)); replan(); sfx('boom'); bits(u.x, 4, u.z, 14, ['#8a7a5c', '#c9b184'], 2); toast('The ram filled in part of your moat!'); } return 1;
+  if (u.k !== 'ram') return 0; u.fill = (u.fill || 0) + 1; if (u.fill > 100) { u.fill = 0; fellAt(tileAt(u.x, u.z), 'moat'); B.delete(tileAt(u.x, u.z)); replan(); sfx('boom'); bits(u.x, 4, u.z, 14, ['#8a7a5c', '#c9b184'], 2); toast('The ram filled in part of your moat!'); } return 1;
 }
 function keg(u, sp) {
   if (u.lit) { if (--u.lit <= 0) { u.st = 'dead'; u.n = 50; } return; } const light = () => { u.lit = 44; blow(u, 44); sfx('tell'); }, p = G.p;
@@ -63,11 +63,21 @@ const REST = 2700, canRun = () => S.end === 2 && !S.run && !G.out;
 function nightOf(n) {
   const c = (a, b, m) => Math.min(m, Math.floor(a + n * b)), o = { raider: c(4, .7, 9), shield: c(1, .4, 5), archer: c(1, .4, 5), brute: c(0, .22, 3), rider: c(0, .25, 4) }, K = ['climber', 'torch', 'pav', 'keg']; o[K[n % 4]] = c(2, .2, 5); if (n > 5) o[K[(n + 2) % 4]] = c(0, .2, 3); if (n % 5 === 4) { o.ram = n > 13 ? 2 : 1; if (n > 13) o.cat = 1; if (n % 10 === 9) o.dray = 1; o.raider = Math.min(6, o.raider); o.brute = Math.min(2, o.brute); } return o;
 }
-function startRun() { S.ev = null; const snap = JSON.stringify(S); S.run = { n: 0, snap }; S.left = 1500; S.loss = 0; G.envoy = null; sfx('bell'); card('Endless nights', 'How long can you hold?'); toast('When the hall falls, everything here goes back to how it was. Nothing is lost.', 420); save(); }
-function runOver() { const n = S.run.n, best = Math.max(S.best || 0, n), was = S.best || 0; const grown = S.grow || 0, { hard, autoFight } = S; S = JSON.parse(S.run.snap); Object.assign(S, { hard, autoFight }); S.best = best; if (grown > (S.grow || 0)) S.grow = grown; S.left = Math.max(S.left, 1800); G.trip = { l: null, t: 0, hush: 1 }; G.card = null; sfx('die'); card(`${n} night${n === 1 ? '' : 's'} held`, n > was ? 'Your best yet' : `Your best is ${best}`); }
+function startRun() { S.ev = null; const snap = JSON.stringify(S); S.run = { n: 0, snap, fell: [], toll: [] }; S.left = 1500; S.loss = 0; G.envoy = null; sfx('bell'); card('Endless nights', 'How long can you hold?'); toast('When the hall falls, your people and walls come back. You keep everything you win and build.', 420); save(); }
+const fellAt = (i, k) => { if (S.run && S.run.fell && !G.out) S.run.fell.push([i, k]); };
+const nightPay = n => { const o = { wood: 0, stone: 0, food: 0 }; for (let i = 0; i < n; i++) { const g = 5 + (S.raid + i) * 2, big = i % 5 === 4; addTo(o, { wood: g + 3 + (big ? 10 : 0), stone: g + (big ? 8 : 0), food: g + 1 }); for (const l in S.outs || {}) addTo(o, GIVES[l] || {}); } return o; };
+function backPay() { S.paid = 1; if (!S.best) return; const o = nightPay(S.best); gainAll(o); say([`Wren|I went back over the books from your ${S.best} endless nights. Everything you won got thrown out when it ended. It shouldn't have been.`, `Wren|So I dug it back out. ${plus(o)}. From now on, whatever you win, you keep.`], save); }
+function runOver() {
+  const { n, snap, fell, toll: gone } = S.run, old = JSON.parse(snap), was = old.best || 0; delete S.run; if (!S.paid && was) gainAll(nightPay(was)); S.paid = 1; S.best = Math.max(S.best || 0, n);
+  for (const k of ['raid', 'se', 'loss', 'final', 'th', 'weak', 'owed', 'pact', 'ev', 'bait', 'plan', 'news', 'lords', 'grave', 'mourn', 'bye', 'left2', 'angry', 'nudge', 'warned', 'hall']) if (old[k] === undefined) delete S[k]; else S[k] = old[k];
+  const now = new Map(S.men.map(m => [m.n, m])); S.men = [...old.men.map(m => { const q = now.get(m.n); now.delete(m.n); if (!q) return m; for (const k of ['go', 'cr', 'grief', 'away', 'out']) if (m[k] === undefined) delete q[k]; else q[k] = m[k]; return q; }), ...now.values()]; for (const m of S.men) { delete m.out; delete m.away; }
+  for (const [c, k, q] of gone || []) { const a = c && S.R && S.R.a.find(z => z.cap === c), o = a ? a.men : S.bar; o[k] = (o[k] || 0) + q; } if (S.R && old.R) S.R.fam = old.R.fam;
+  if (!G.out) { const b = new Map([...B].map(([i, q]) => [i, [i, q.k, hpOf(q.k)]])), town = new Set(S.town.flatMap(townTiles)); for (const [i, k] of fell || old.b) if (!b.has(i) && !town.has(i)) b.set(i, [i, k, hpOf(k)]); S.b = [...b.values()]; }
+  S.left = Math.max(old.left, 1800); G.trip = { l: null, t: 0, hush: 1 }; G.card = null; sfx('die'); card(`${n} night${n === 1 ? '' : 's'} held`, n > was ? 'Your best yet' : `Your best is ${S.best}`); toast('You keep everything you won. Everyone who fell is back on their feet.', 420);
+}
 function bell() {
-  const go = () => { ui = null; S.left = 1; sfx('bell'); }; if (S.run) { ui = { k: 'menu', title: `Night ${S.run.n + 1}`, text: `Coming: ${list(raidNow())}.`, opts: [['Bring them on', go], ['End the run here', () => { ui = null; runOver(); }, { sub: `You've held ${S.run.n}.` }], ['Not yet', () => { ui = null; }]] }; return; }
-  if (!canRun()) return ring(); ui = { k: 'menu', title: 'The bell', opts: [['Ring for the next raid', () => { ui = null; ring(); }], ['Endless nights', () => { ui = null; startRun(); }, { sub: `Raids that keep getting bigger. Your hall goes back to normal after.${S.best ? ` Best: ${S.best}.` : ''}` }], ['Not now', () => { ui = null; }]] };
+  const go = () => { ui = null; S.left = 1; sfx('bell'); }; if (S.run) { ui = { k: 'menu', title: `Night ${S.run.n + 1}`, text: `Coming: ${list(raidNow())}.`, opts: [['Bring them on', go], ['End the run here', () => { ui = null; runOver(); }, { sub: `You've held ${S.run.n}. You keep everything you've won.` }], ['Not yet', () => { ui = null; }]] }; return; }
+  if (!canRun()) return ring(); ui = { k: 'menu', title: 'The bell', opts: [['Ring for the next raid', () => { ui = null; ring(); }], ['Endless nights', () => { ui = null; startRun(); }, { sub: `Raids that keep getting bigger. You keep everything you win.${S.best ? ` Best: ${S.best}.` : ''}` }], ['Not now', () => { ui = null; }]] };
 }
 
 const FORMATIONS = {
