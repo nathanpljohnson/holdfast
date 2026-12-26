@@ -47,7 +47,26 @@ function settle() {
   if (inWay(t)) return toast('That would block somebody\'s way.'); const L = townTiles(t); for (const i of lifted()) ST[i] = 0; for (const i of L) ST[i] = 1; for (let i = 0; i < 4; i++) L.push(at(t[1] + i, t[2] + 3));
   spend(c); G.undo = []; for (const i of L) if (TREES.delete(i)) cuts().push(i); if (lift) { t[3] = lvl(S.town[G.lift]); S.town[G.lift] = t; } else S.town.push(t); if (redo) S.razed.splice(S.razed.indexOf(k), 1); else if (!lift && !cat) S.tq++; endSite(); G.new = [t, 40]; replan(); aside(); addFolk(); G.shake = 5; const [x, z] = [t[1] * 16 + 32, t[2] * 16 + 24]; bits(x, 10, z, 30, ['#d9b27c', '#c9b184', '#f1e6cf'], 3); if (lift || redo) sfx('axe'); else { sfx('level'); card(SITE[k][0], cat ? 'Open for work' : `${TOWN[S.tq - 1][1]} is home`); toast(SITE[k][2], 330); } save();
 }
-const waiting = () => !realm() && !S.run && !G.raid && S.tq < Math.min(S.raid, TOWN.length) ? TOWN[S.tq] : null;
+const newcomer = () => S.tq < Math.min(S.raid, TOWN.length) ? TOWN[S.tq] : null;
+const handsOffWelcome = () => S.keep || LV('house') >= 3 || !!(S.R && seatOf('steward'));
+const waiting = () => !realm() && !S.run && !G.raid && !handsOffWelcome() ? newcomer() : null;
+function settleNewcomers(rep) {
+  if (!handsOffWelcome() || G.out || G.land || G.raid || G.site || S.run) return;
+  let n = 0;
+  while (newcomer()) {
+    const [k] = newcomer(); if (!afford(SITE[k][1])) break;
+    endSite(); const spots2 = [];
+    for (let z = 37; z < TH - 4; z += 2) for (const x of [3,33,9,25,13,28,5,31]) spots2.push([k,x,z]);
+    const t = spots2.find(t => siteOK(t) && !inWay(t)); if (!t) break;
+    G.site = k; G.aim = heart(t);
+    const before = S.tq; settle(); if (before === S.tq) { endSite(); break; }
+    n++;
+  }
+  if (!n) return;
+  G.card = null;
+  const message = n === 1 ? 'A newcomer settled in on their own.' : `${n} newcomers settled in on their own.`;
+  if (rep) { G.toast = null; rep.push(message); } else toast(message, 240);
+}
 function welcome() { const [k, n, L] = waiting(), [t, c, d] = SITE[k]; say([...L.map(q => `${n}|${q}`), `${t}: ${cost(c)}. ${d}`], null, [[afford(c) ? 'Welcome. Pick a spot with me' : `We need ${cost(c)} first`, () => { if (!afford(c)) return toast(`${n} will wait here by the road.`); endSite(); G.site = k; }], ['Give me a little while', () => {}]]); }
 function forge() { const n = S.forge, c = { stone: 10 + n * 10, wood: 6 }; if (n > 1 + LV('smithy')) return say([LV('smithy') < 3 ? 'Garet|That\'s as hot as this forge gets. Upgrade the smithy and I\'ll go further.' : 'Garet|That\'s as good as steel gets. After this it\'s up to your arm.']); say([`Garet|I can make every weapon here bite harder. ${cost(c)}.`], null, [['Do it', () => { if (!afford(c)) return toast(`You need ${cost(c)}.`); spend(c); S.forge++; sfx('level'); bits(G.p.x, 14, G.p.z, 16, '#ffe9a0', 2, 1); toast('All your weapons hit harder now.'); save(); }], ['Not now', () => {}]]); }
 function drink() { if (S.drank === S.raid) return say(['Merek|They\'ve had enough. Come back after the next fight.']); say([`Merek|A round for everybody? That's ${S.men.length} food.`], null, [['A round for everybody', () => { if (S.food < S.men.length) return toast('Not enough food for that.'); S.food -= S.men.length; S.drank = S.raid; for (const m of S.men) m.b = clamp((m.b || 0) + LV('inn'), -5, 6); sfx('level'); say([`${S.men[S.raid % S.men.length].n} does an impression of you. It's a bit too good.`, 'Everybody likes you a little more.'], save); }], ['Not tonight', () => {}]]); }
