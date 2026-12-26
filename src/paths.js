@@ -34,7 +34,7 @@ function pathsTab(b, back) {
 }
 const pathRow = b => b('Learn something new', () => openRealm('stars', 'paths'), { sub: canSk() ? 'You have enough learning for one.' : `${S.learn} learning so far.` });
 
-const RANK9 = [/^Attack their|^Land your|^Settle here|^Starve|^Take it/, /^Hit it from|^They're landing|^Clear the junk/, /^Go down|^Go up|^Go inside|^Learn/, /^Guard its/, /^Grow this/, /^What it's for/, /^Build ships/, /^Keep them/, /^Go and visit/, /^Who runs/];
+const RANK9 = [/^Attack their|^Land your|^Settle here|^Starve|^Take it/, /^Hit it from|^They're landing|^Clear the junk/, /^Go down|^Go up|^Go inside|^Learn/, /^Guard its/, /^Grow this/, /^What it's for/, /^Build ships/, /^Keep them/, /^Go and visit/, /^Your people/];
 const text9 = h => h.replace(/<small[\s\S]*?<\/small>/g, '').replace(/<[^>]+>/g, '').trim();
 function trim9(w, H, b) {
   const isB = h => h.includes('<button'), B = H.filter(isB), back = B[B.length - 1], L = B.slice(0, -1); if (L.length < 8 || G.more9 === w) return H; const own = gal().w[w].own || 0, sc = h => { const t = text9(h); if (own > 49 && /^Go and visit/.test(t)) return -1; const i = RANK9.findIndex(r => r.test(t)); return i < 0 ? h.includes(' disabled') ? 30 : 12 : i + (h.includes(' disabled') ? 9 : 0); }, keep = new Set(L.map((h, i) => [sc(h), i, h]).sort((a, z) => a[0] - z[0] || a[1] - z[1]).slice(0, 6).map(q => q[2]));
@@ -44,5 +44,5 @@ function trim9(w, H, b) {
 const norm9 = t => t.replace(/[0-9]+/g, '#').replace(/#(st|nd|rd|th)/g, '#');
 function fold9(rep) {
   const K = gal(); if (!K) return rep; const M = K.rl = K.rl || {}, U = K.us9, out = [], old = [], use = []; K.us9 = null; for (const t of rep) { const n = norm9(t), was = M[n]; M[n] = K.t; (was !== undefined && K.t - was < 3 ? old : out).push(t); } for (const n in M) if (K.t - M[n] > 3) delete M[n];
-  if (U) { const L = [U.pay ? `${U.pay} silver to keep your ships flying` : '', U.bl ? `${U.bl} silver lost because ${U.by} has Home blocked` : ''].filter(Boolean); if (L.length) use.push(`The usual: ${L.join(', and ')}.`); } const R9 = [...out, ...use, ...old]; R9.fold = [out, use, old]; return R9;
+  if (U) { const L = [U.pay ? `${U.pay} silver to keep your ships flying` : '', U.bl ? `${U.bl} silver lost because ${U.by} has Home blocked` : '', U.trib || ''].filter(Boolean); if (L.length) use.push(`The usual: ${L.join(', and ')}.`); } const R9 = [...out, ...use, ...old]; R9.fold = [out, use, old]; return R9;
 }

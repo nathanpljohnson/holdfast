@@ -51,7 +51,7 @@ function fxStep(o, dk) {
 }
 function chimneys() { const o = [], g = S.se === 1 ? [.78, .78, .84] : [.64, .60, .60]; if (realm()) { if (realm() !== 'harrow') return o; for (const [x, z] of RUINS) o.push([x, 12, z, [.2, .18, .2], .42, 6]); return o; } for (const [x, z] of HOMES) o.push([x + 12, 48, z - 2, g, .5]); o.push([HALL.x + 34, 74, HALL.z - 6, g, .6, 4.5], [PIT[0], 26, PIT[1], g, .4]); if (!S.won) o.push([FIRE[0], 26, FIRE[1], g, .4]); for (const t of S.town) if (SITE[t[0]]) o.push([t[1] * 16 + 42, 50, t[2] * 16 + 22, t[0] === 'smithy' ? [.24, .22, .25] : g, t[0] === 'smithy' ? .65 : .45]); return o; }
 function drawFx(o, dk, fl, T) {
-  showDraw(o, dk, T); moreDraw(o, dk, T);
+  showDraw(o, dk, T); moreDraw(o, dk, T); drawLanders(o, T);
   const col = mixv(o.amb, o.sun, .55), lit3 = c => c.map((v, i) => v * Math.min(1.25, col[i] * 1.25 + FX.bolt * .5)); for (const q of FX.ps) { const u = q.t / q.life; puffAt(o, q.x, q.y, q.z, q.s, q.add ? q.c : lit3(q.c), q.a * Math.min(1, q.t / 5) * (1 - u), q.add, q.sd); }
   for (const d of FX.deb) if (seen(d.x, d.z, 10)) addM('cube', X4.of(X4.t(d.x, d.y, d.z), X4.y(d.a), X4.x(d.a * 1.7), X4.s(d.s * Math.min(1, d.t / 20))), [0, d.em, .4, 0], [...d.c, 1]);
   for (const f of FX.falls) addM(`tree:${f.k}:${season()}`, X4.of(X4.t(f.x, 3, f.z), X4.y(f.d), X4.x(Math.min(1.5, f.a)), X4.y(f.i - f.d), X4.s(f.s)), [.05, 0, 1, 0]);

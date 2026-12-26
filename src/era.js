@@ -15,7 +15,7 @@ for (const k of ['infantry', 'rifle', 'cannon', 'sapper', 'pike']) {
 }
 LOOK.t_infantry = LOOK.t_gunner; LOOK.t_rifle = LOOK.t_gunner;
 const militaryAge = h => {
-  const e = era(), R = S.R;
+  const e = era(), R = S.R; if (R && R.fight && R.fight.by9) return e;
   if (!e || !HOUSE[h] || !R.diffusion || R.diffusion.e !== e) return e;
   if (R.t >= R.diffusion.t + (R.diffusion.wait[h] || 0)) return e;
   return Math.max(e === 1 ? 1 : e - 1, 0);
