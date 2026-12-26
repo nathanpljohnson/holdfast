@@ -1326,6 +1326,7 @@ ui = { k: 'menu', title: 'Choose a formation', text: 'Pick how your troops line 
 function deployLine(k) {
 const p = G.p, L = squad('bow'), F = squad('close'), facing = G.war?.plan === 'flank' && p.z < 900 ? 1 : -1;
 G.order = 1; G.formation = k; G.fireOrder = null;
+if (men().length) toast('They hold here. Tap Hold to send them in.', 300);
 for (const [group, shooting] of [[L, true], [F, false]]) {
 const width = Math.max(1, Math.ceil(group.length / 2));
 group.forEach((u, i) => {
