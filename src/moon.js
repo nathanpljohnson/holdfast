@@ -6,7 +6,7 @@ MAKE.gantry = () => { const v = vox(12, 80, 12); for (const x of [0, 10]) for (c
 const SHIPV = n => () => { const v = vox(40, 128, 40), top = [0, 34, 34, 70, 92, 122][n], skin = y => y % 24 < 2 ? '#8fa3b0' : '#eef1f0'; for (let y = 8; y < top; y++) { const r = y < 90 ? 14 : Math.max(1, 14 - (y - 90) * .42); if (n === 1 && y % 6 > 1) { for (let a = 0; a < 8; a++) box(v, 20 + Math.round(Math.sin(a * .785) * 13), y, 20 + Math.round(Math.cos(a * .785) * 13), 1, 1, 1, '#9a6a3c'); continue; } ball(v, 20, y, 20, r, n > 2 && y > 40 && y < 66 ? (y % 6 < 2 ? '#8fa3b0' : '#7fd08a') : skin(y), .5); } if (n > 1) for (const [x, z, w, d] of [[1, 18, 8, 4], [31, 18, 8, 4], [18, 1, 4, 8], [18, 31, 4, 8]]) box(v, x, 0, z, w, 30, d, '#3f6fb8'); if (n > 3) for (const x of [4, 32]) { box(v, x, 74, 17, 4, 6, 6, '#3a4256'); box(v, x + 1, 76, 23, 2, 2, 8, '#ff8a3c*'); } if (n > 4) for (let y = 72; y < 100; y += 8) box(v, 15, y, 33 - Math.max(0, (y - 90) * .42 | 0), 10, 3, 2, '#ffe28a*'); return verts(v, { at: [20, 0, 20] }); };
 for (let n = 1; n < 6; n++) MAKE['ship' + n] = SHIPV(n);
 
-const mechMax = () => 130 + (knows('dome') ? 30 : 0), mechOK = () => space() && knows('walker') && !!(G.land || G.raid) && !G.duel;
+const mechMax = () => 130 + (knows('dome') ? 30 : 0), mechOK = () => space() && knows('walker') && !!(G.land || G.raid) && !G.duel && !nightHere();
 function mechStep() {
   const p = G.p; if (p.mech && (!mechOK() || G.top)) climbOut(); if (!mechOK()) { G.mech = undefined; return; } if (G.mech !== undefined || !up(p)) return;
   const [x, z] = near([clamp(p.x + (p.x > W / 2 ? -52 : 52), 60, W - 60), p.z]); G.mech = { x, z, yaw: Math.PI, hp: mechMax(), cd: 0, stp: 0 }; hint('mech', 'Your own walker is parked beside you. Walk up to it and tap Climb in.');

@@ -53,7 +53,7 @@ function drawSpace(o) {
   drawShip(o); if (!S.R) return;
   if (!moonNow()) return; for (const [x, z] of [[26, 190], [614, 250], [18, 470], [622, 560]]) if (seen(x, z, 60)) add('moondome', x, 0, z, 0, 1.3);
 }
-function moonSky(o) { Object.assign(o, { top: [.01, .01, .03], low: [.05, .06, .11], fog: [.05, .06, .1], sun: [1.2, 1.2, 1.16], amb: [.3, .33, .42], cloud: 0, rain: 0, snow: 0, wind: 0, night: 1.4, rays: 0, fogd: 520 }); }
+function moonSky(o) { Object.assign(o, { top: [.01, .01, .03], low: [.05, .06, .11], fog: [.05, .06, .1], sun: [1.2, 1.2, 1.16], amb: [.3, .33, .42], cloud: 0, rain: 0, snow: 0, wind: 0, night: 1.4, rays: 0, fogd: 520 }); if (!G.fly && nightHere()) Object.assign(o, { sun: [.22, .25, .42], amb: [.16, .18, .32] }); }
 const MOONG = ['#a3a6ad', '#8f939c', '#b4b7bd'].map(hx);
 function moonTone(X, Z, k) { const cx = Math.floor(X / 88), cz = Math.floor(Z / 88); let q = MOONG[k]; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const h = hash(cx + a + 40, cz + b + 40); if (h < .45) continue; const x = (cx + a + .5) * 88 + (h - .7) * 90, z = (cz + b + .5) * 88 + (hash(cz + b, cx + a) - .5) * 60, r = 9 + h * 26, d = hyp(X - x, (Z - z) * 1.15); if (d < r - 3) q = shade(MOONG[1], .72 + (Z - z) / r * .16); else if (d < r) q = shade(MOONG[2], Z < z ? .82 : 1.14); } return q; }
 
