@@ -69,3 +69,5 @@ body.orb #fx b{font-size:11.5px;color:#fff;text-shadow:0 1px 0 #000,0 0 4px #000
 .menu.sky .res{display:flex;flex-wrap:wrap;gap:4px 12px;margin:0 0 7px;font-size:13px;color:#fff;background:none;padding:0}.menu.sky .res span{display:flex;align-items:center;gap:4px}.menu.sky .res img{width:16px;height:16px}
 .sky3 #zone,.sky3 #pad{display:none}@media (orientation:landscape) and (max-height:500px){#hud #skygoal{max-width:24vw;border-radius:18px}.sky3 #toast{top:auto!important;bottom:12px;max-width:44vw;font-size:13px}}
 .sky3 #buildzoom{display:none!important}@media (orientation:landscape) and (max-height:500px){.menu.realm.sky{left:calc(env(safe-area-inset-left) + 10px);right:auto;width:46vw;top:62px;bottom:10px;max-height:none;margin:0}.sky3 #toast{left:42%;right:auto;max-width:38vw}}
+.res.raw i{font-style:normal;color:#8fe0a0;margin-left:2px}
+body:has(.menu.realm.sky) #hud{z-index:4}
