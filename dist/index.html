@@ -724,14 +724,14 @@ function hitBuild(i, dmg) { const b = B.get(i); if (!b || b.k === 'moat') return
 function hitHall(dmg) { const q = seat(); if (q.hall <= 0 || !G.raid) return; q.hall -= dmg; G.hallFlash = 8; bits(HALL.x + rnd(80) - 40, 20, HALL.z - 34, 6, ['#c8a27a', '#8d8a92']); sfx('hit'); if (q.hall <= 0) { q.hall = 0; lost(); } }
 function shoot(u, tx, tz, y = 14) { const d = hyp(tx - u.x, tz - u.z) || 1, n = Math.max(10, d / 3.6); G.shots.push({ fire: !GUNS.includes(u.k) && u.team && G.raid && season() === 'summer', x: u.x, z: u.z, y, y0: y, vx: (tx - u.x) / n, vz: (tz - u.z) / n, t: 0, n, team: u.team, by: u, dmg: Math.round(((KIND[u.k] ? KIND[u.k].dmg : u.dmg) + (u.k === 'bow' && helped('marr') ? 3 : 0)) * power(u)), arc: d * .1 }); if (GUNS.includes(u.k)) gunShot(u, G.shots[G.shots.length - 1]); else sfx('spit'); }
 function strike(u) {
-const K = KIND[u.k], t = u.tgt; if (u.k === 'ram') { G.shake = Math.max(G.shake, 6); sfx('boom'); if (u.tb === 'hall') hitHall(16); else hitBuild(u.tb, 70); return; } if (u.k === 'marr') { if (t) for (const a of [-26, 0, 26]) { const d = Math.atan2(t.x - u.x, t.z - u.z) + 1.57; shoot(u, t.x + Math.sin(d) * a, t.z + Math.cos(d) * a, 18); } return; } if (u.k === 'torch') { if (t) flame(t.x, t.z); else if (u.tb === 'hall') hitHall(5); return; } if (u.k === 'cannon') { if (t) fireCannon(u, t.x, t.z); return; } if (u.k === 'gat' || u.k === 'repeater') { if (t) sweepGun(u, t); return; } if (K.shoot) { if (t) shoot(u, t.x + rnd(8) - 4, t.z + rnd(8) - 4); return; }
+const K = KIND[u.k], t = u.tgt; if (K.shoot && !t && u.tb === 'hall' && !men().length) return hitHall(6); if (u.k === 'ram') { G.shake = Math.max(G.shake, 6); sfx('boom'); if (u.tb === 'hall') hitHall(16); else hitBuild(u.tb, 70); return; } if (u.k === 'marr') { if (t) for (const a of [-26, 0, 26]) { const d = Math.atan2(t.x - u.x, t.z - u.z) + 1.57; shoot(u, t.x + Math.sin(d) * a, t.z + Math.cos(d) * a, 18); } return; } if (u.k === 'torch') { if (t) flame(t.x, t.z); else if (u.tb === 'hall') hitHall(5); return; } if (u.k === 'cannon') { if (t) fireCannon(u, t.x, t.z); return; } if (u.k === 'gat' || u.k === 'repeater') { if (t) sweepGun(u, t); return; } if (K.shoot) { if (t) shoot(u, t.x + rnd(8) - 4, t.z + rnd(8) - 4); return; }
 if (K.area) { G.shake = Math.max(G.shake, 7); sfx('boom'); bits(u.ax, 2, u.az, 16, ['#b0a08c', '#8a7a5c', '#d8ccb8'], 2.4); for (const q of u.duel ? [G.p] : u.team ? [G.p, ...men()] : foes()) if (hyp(q.x - u.ax, q.z - u.az) < K.area + (KIND[q.k] && KIND[q.k].s ? 6 : 0)) hurt(q, K.dmg, u.x, u.z, { kb: 5, big: 1, by: u }); for (const i of u.duel ? [] : [...B.keys()]) { const [x, z] = mid(i); if (!!B.get(i).e === !u.team && hyp(x - u.ax, z - u.az) < K.area - 4) hitBuild(i, 60); } if (!G.land && u.team && !u.duel && Math.abs(u.ax - HALL.x) < 70 && Math.abs(u.az - HALL.z) < 54) hitHall(22); return; }
 if (t) { if (hyp(t.x - u.x, t.z - u.z) < K.r * 1.35 && Math.abs(angle(u.yaw, Math.atan2(t.x - u.x, t.z - u.z))) < 1) hurt(t, Math.round(K.dmg * power(u)), u.x, u.z, { by: u, heavy: t.k === 'shield' && sk(u, 'breaker') > 0 }); else sfx('swing'); } else if (u.tb === 'hall') hitHall(6); else if (u.tb >= 0) hitBuild(u.tb, u.k === 'sapper' ? 60 : 11);
 }
 const wind = u => { const K = KIND[u.k]; u.st = 'wind'; u.n = Math.round(K.wind * (u.team ? hd().wind : 1)); if (K.area) { const q = u.tgt, d = q ? Math.min(28, hyp(q.x - u.x, q.z - u.z)) : 20, a = q ? Math.atan2(q.x - u.x, q.z - u.z) : u.yaw; u.ax = u.x + Math.sin(a) * d; u.az = u.z + Math.cos(a) * d; sfx('charge'); if (u.team) hint('giant', 'When the ground glows red, roll out of it. Then hit back while he\'s off balance.'); } else if (u.tgt === G.p) sfx('tell'); };
 function retarget(u) {
 const K = KIND[u.k], p = G.p; let best = null, bd = u.team ? (u.home ? (u.mad ? 260 : 0) : K.shoot ? 160 : 84) : 0; const L = u.duel ? [p] : u.team ? [p, ...men()] : foes(); if (u.duel) bd = 400; if (u.team && G.land && u.mad) bd = 300; if (!u.team) bd = G.order === 2 ? 420 : K.shoot ? 165 : G.order === 1 ? 74 : 92;
-const ord = u.held ? 1 : G.order; if (!u.team && u.held) bd = K.shoot ? 165 : 74; const own = S.autoFight && onOwn(u); if (own && !K.shoot && !G.order) bd = 150; if (u.hide || (u.k === 'keg' && !u.wet)) { u.tgt = null; return; } if (u.focus && alive(u.focus)) { u.tgt = hyp(u.focus.x - u.x, u.focus.z - u.z) < 95 ? u.focus : null; return; } if (u.mv > 0) bd = 40; for (const q of L) { if ((q === p && !up(p)) || q.hide) continue; let d = hyp(q.x - u.x, q.z - u.z); if (own && !K.shoot && !squadSight(u, q)) continue; if (!u.team && ord === 0 && !own && hyp(q.x - p.x, q.z - p.z) > (K.shoot ? 190 : 125)) continue; if (!u.team && q.duel) continue; if (!u.team && q.home && !q.mad && G.order !== 2) continue; if (q === u.tgt) d *= .8; if (d < bd) { bd = d; best = q; } } u.tgt = best;
+const ord = u.held ? 1 : G.order; if (!u.team && u.held) bd = K.shoot ? 165 : 74; const own = onOwn(u); if (own && !K.shoot && !G.order) bd = 150; if (u.hide || (u.k === 'keg' && !u.wet)) { u.tgt = null; return; } if (u.focus && alive(u.focus)) { u.tgt = hyp(u.focus.x - u.x, u.focus.z - u.z) < 95 ? u.focus : null; return; } if (u.mv > 0) bd = 40; for (const q of L) { if ((q === p && !up(p)) || q.hide) continue; let d = hyp(q.x - u.x, q.z - u.z); if (own && !K.shoot && !clearWay(u, q)) continue; if (!u.team && ord === 0 && !own && hyp(q.x - p.x, q.z - p.z) > (K.shoot ? 190 : 125)) continue; if (!u.team && q.duel) continue; if (!u.team && q.home && !q.mad && G.order !== 2) continue; if (q === u.tgt) d *= .8; if (d < bd) { bd = d; best = q; } } u.tgt = best;
 }
 function unjam(u) {
 if (u.slip > 0) { u.slip--; const j = down(FH, u), q = j >= 0 && FH[j] < 1e8 && !B.has(j) ? mid(j) : j >= 0 && FH[j] < 1e8 ? null : [HALL.x, HALL.z + 60]; if (!q) { u.slip = 0; return 0; } const d = hyp(q[0] - u.x, q[1] - u.z) || 1, v = Math.min(1.1, d); u.x = clamp(u.x + (q[0] - u.x) / d * v, 6, W - 6); u.z = clamp(u.z + (q[1] - u.z) / d * v, 6, H - 6); face(u, q[0], q[1], .2); u.go = 1; u.walk += .17; return 1; }
@@ -1387,11 +1387,20 @@ const squadManual = u => !u.team && (G.fireOrder && KIND[u.k].shoot || u.hide ||
 const onOwn = u => !u.team && !(G.fireOrder && KIND[u.k].shoot) && !u.held && !u.hide && !u.duel && (S.autoFight ? G.order !== 1 : G.order === 2) && !!(G.raid || G.land && (G.order === 2 || foes().some(q => q.mad)));
 function goFight(u, idx, sp) {
 if (!(G.t - G.seekAt < 30)) { const L = foes().filter(q => (q.raid || q.mad || G.order === 2) && !q.duel); G.seekAt = G.t; G.seek = L.length ? flow(L.map(q => tileAt(q.x, q.z)), 0) : null; }
-const f = G.seek, d = f ? f[tileAt(u.x, u.z)] : 1e9; if (d < 1e8) { const j = down(f, u); if (j < 0) return false; walk(u, ...mid(j), sp * 1.35); return true; }
-if (!G.raid || !S.autoFight) return false; const s = G.out ? 1 : -1; if (!u.guard || G.t % 300 === 0) u.guard = near([HALL.x + (idx % 6 - 2.5) * 26, HALL.z + s * (190 - (idx / 6 | 0) % 4 * 20)]);
-if (hyp(u.guard[0] - u.x, u.guard[1] - u.z) < 8) { face(u, u.x, u.z + s * 60, .08); return true; }
-if (!G.guard || G.guardAt !== FH) { G.guardAt = FH; G.guard = flow([tileAt(...near([HALL.x, HALL.z + s * 180]))], 0); } const j = hyp(u.guard[0] - u.x, u.guard[1] - u.z) > 60 ? down(G.guard, u) : -1; walk(u, ...(j < 0 ? u.guard : mid(j)), sp * 1.35); return true;
+const f = G.seek, d = f ? f[tileAt(u.x, u.z)] : 1e9;
+if (d < 1e8) {
+const j = down(f, u); if (j < 0) return true;
+if (u.t % 60 === 0) { u.slip = u.sk && hyp(u.sk[0] - u.x, u.sk[1] - u.z) < 12 ? 30 : 0; u.sk = [u.x, u.z]; }
+const [x, z] = mid(j); if (u.slip > 0) { u.slip--; const r = hyp(x - u.x, z - u.z) || 1, v = Math.min(sp * 1.35, r); u.x += (x - u.x) / r * v; u.z += (z - u.z) / r * v; face(u, x, z); u.go = 1; u.walk += .17; return true; }
+walk(u, x, z, sp * 1.35); return true;
 }
+if (!G.raid || !S.autoFight) return false; const s = G.out ? 1 : -1;
+if (!G.guard || G.guardAt !== FH) { G.guardAt = FH; const home = near(rally()), f = flow([tileAt(...home)], 0); G.post = home; for (let k = 180; k > 60; k -= 20) { const q = near([HALL.x, HALL.z + s * k]); if (f[tileAt(...q)] < 1e8) { G.post = q; break; } } G.guard = flow([tileAt(...G.post)], 0); }
+if (!u.guard || u.guardAt !== FH || G.t % 300 === 0) { u.guardAt = FH; u.guard = near([G.post[0] + (idx % 6 - 2.5) * 26, G.post[1] - s * ((idx / 6 | 0) % 4 * 20)]); if (G.guard[tileAt(...u.guard)] > 1e8) u.guard = G.post; }
+const r = hyp(u.guard[0] - u.x, u.guard[1] - u.z); if (r < 8) { face(u, u.x, u.z + s * 60, .08); return true; }
+const j = r > 100 ? down(G.guard, u) : -1; walk(u, ...(j < 0 ? u.guard : mid(j)), sp * 1.35); return true;
+}
+const clearWay = (u, q) => { const d = hyp(q.x - u.x, q.z - u.z); for (let i = 8; i < d - 20; i += 8) if (shut(tileAt(u.x + (q.x - u.x) * i / d, u.z + (q.z - u.z) * i / d), 0)) return false; return true; };
 function squadSight(u, q) {
 const d = hyp(q.x - u.x, q.z - u.z); if (d > 210) return false;
 for (let i = 24; i < d - 10; i += 24) {
@@ -1456,7 +1465,7 @@ u.squadPost = post ? near([post[0] + (i % 3 - 1) * 15, post[1] + (i > 2 ? 16 : 0
 function squadMove(u, sp) {
 if (!u.squad || squadManual(u)) return false;
 const q = u.squad, K = KIND[u.k], t = u.seenTarget;
-u.tgt = t && squadFit(t) ? t : null;
+u.tgt = t && squadFit(t) && (!onOwn(u) || hyp(t.x - u.x, t.z - u.z) < K.r || clearWay(u, t)) ? t : null;
 if (u.squadPost) {
 const d = hyp(u.x - u.squadPost[0], u.z - u.squadPost[1]);
 if (d > 8 && (q.back > G.t || !u.tgt || hyp(u.x - t.x, u.z - t.z) > 48)) { if (walk(u, ...u.squadPost, sp) > sp * .2) return true; u.squadPost = null; }

@@ -166,11 +166,20 @@ const squadManual = u => !u.team && (G.fireOrder && KIND[u.k].shoot || u.hide ||
 const onOwn = u => !u.team && !(G.fireOrder && KIND[u.k].shoot) && !u.held && !u.hide && !u.duel && (S.autoFight ? G.order !== 1 : G.order === 2) && !!(G.raid || G.land && (G.order === 2 || foes().some(q => q.mad)));
 function goFight(u, idx, sp) {
   if (!(G.t - G.seekAt < 30)) { const L = foes().filter(q => (q.raid || q.mad || G.order === 2) && !q.duel); G.seekAt = G.t; G.seek = L.length ? flow(L.map(q => tileAt(q.x, q.z)), 0) : null; }
-  const f = G.seek, d = f ? f[tileAt(u.x, u.z)] : 1e9; if (d < 1e8) { const j = down(f, u); if (j < 0) return false; walk(u, ...mid(j), sp * 1.35); return true; }
-  if (!G.raid || !S.autoFight) return false; const s = G.out ? 1 : -1; if (!u.guard || G.t % 300 === 0) u.guard = near([HALL.x + (idx % 6 - 2.5) * 26, HALL.z + s * (190 - (idx / 6 | 0) % 4 * 20)]);
-  if (hyp(u.guard[0] - u.x, u.guard[1] - u.z) < 8) { face(u, u.x, u.z + s * 60, .08); return true; }
-  if (!G.guard || G.guardAt !== FH) { G.guardAt = FH; G.guard = flow([tileAt(...near([HALL.x, HALL.z + s * 180]))], 0); } const j = hyp(u.guard[0] - u.x, u.guard[1] - u.z) > 60 ? down(G.guard, u) : -1; walk(u, ...(j < 0 ? u.guard : mid(j)), sp * 1.35); return true;
+  const f = G.seek, d = f ? f[tileAt(u.x, u.z)] : 1e9;
+  if (d < 1e8) {
+    const j = down(f, u); if (j < 0) return true;
+    if (u.t % 60 === 0) { u.slip = u.sk && hyp(u.sk[0] - u.x, u.sk[1] - u.z) < 12 ? 30 : 0; u.sk = [u.x, u.z]; }
+    const [x, z] = mid(j); if (u.slip > 0) { u.slip--; const r = hyp(x - u.x, z - u.z) || 1, v = Math.min(sp * 1.35, r); u.x += (x - u.x) / r * v; u.z += (z - u.z) / r * v; face(u, x, z); u.go = 1; u.walk += .17; return true; }
+    walk(u, x, z, sp * 1.35); return true;
+  }
+  if (!G.raid || !S.autoFight) return false; const s = G.out ? 1 : -1;
+  if (!G.guard || G.guardAt !== FH) { G.guardAt = FH; const home = near(rally()), f = flow([tileAt(...home)], 0); G.post = home; for (let k = 180; k > 60; k -= 20) { const q = near([HALL.x, HALL.z + s * k]); if (f[tileAt(...q)] < 1e8) { G.post = q; break; } } G.guard = flow([tileAt(...G.post)], 0); }
+  if (!u.guard || u.guardAt !== FH || G.t % 300 === 0) { u.guardAt = FH; u.guard = near([G.post[0] + (idx % 6 - 2.5) * 26, G.post[1] - s * ((idx / 6 | 0) % 4 * 20)]); if (G.guard[tileAt(...u.guard)] > 1e8) u.guard = G.post; }
+  const r = hyp(u.guard[0] - u.x, u.guard[1] - u.z); if (r < 8) { face(u, u.x, u.z + s * 60, .08); return true; }
+  const j = r > 100 ? down(G.guard, u) : -1; walk(u, ...(j < 0 ? u.guard : mid(j)), sp * 1.35); return true;
 }
+const clearWay = (u, q) => { const d = hyp(q.x - u.x, q.z - u.z); for (let i = 8; i < d - 20; i += 8) if (shut(tileAt(u.x + (q.x - u.x) * i / d, u.z + (q.z - u.z) * i / d), 0)) return false; return true; };
 function squadSight(u, q) {
   const d = hyp(q.x - u.x, q.z - u.z); if (d > 210) return false;
   for (let i = 24; i < d - 10; i += 24) {
@@ -235,7 +244,7 @@ function thinkSquads() {
 function squadMove(u, sp) {
   if (!u.squad || squadManual(u)) return false;
   const q = u.squad, K = KIND[u.k], t = u.seenTarget;
-  u.tgt = t && squadFit(t) ? t : null;
+  u.tgt = t && squadFit(t) && (!onOwn(u) || hyp(t.x - u.x, t.z - u.z) < K.r || clearWay(u, t)) ? t : null;
   if (u.squadPost) {
     const d = hyp(u.x - u.squadPost[0], u.z - u.squadPost[1]);
     if (d > 8 && (q.back > G.t || !u.tgt || hyp(u.x - t.x, u.z - t.z) > 48)) { if (walk(u, ...u.squadPost, sp) > sp * .2) return true; u.squadPost = null; }
