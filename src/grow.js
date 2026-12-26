@@ -18,7 +18,7 @@ function growLand() {
   const n = grown(), L = LANDS2[n]; if (!L || G.raid || G.land || G.out) return; const c = growCost(n); if (S.raid < L.raid) return toast(`Hold ${L.raid} raid${L.raid > 1 ? 's' : ''} first.`); if (!afford(c)) return toast(`You need ${cost(c)}.`);
   spend(c); closeTop(); save(); S.grow = n + 1; save(); sfx('axe'); G.trip = { l: null, out: null, t: 0, grew: n + 1 };
 }
-function landShown(n) { const L = LANDS2[n - 1]; openTop(); if (G.top) { G.top.z = (66 + 8 * n - 6) * 16; G.top.tab = 'land'; } card(L.t, 'Your land is bigger'); toast(L.d, 330); sfx('level'); }
+function landShown(n) { const L = LANDS2[n - 1]; openTop(); if (G.top) { G.top.z = Math.min((66 + 8 * n - 6) * 16, topBox()[3]); G.top.tab = 'land'; } card(L.t, 'Your land is bigger'); toast(L.d, 330); sfx('level'); }
 function shelfLand() {
   return LANDS2.map((L, i) => [L, i]).filter(q => q[1] >= grown()).map(([L, i]) => shelfItem({ id: 'do:land' + i, n: L.t, kind: 'do', k: 'land' + i, sub: L.d, cost: growCost(i), fn: growLand }, i > grown() ? `Clear ${LANDS2[i - 1].n} first` : S.raid < L.raid ? `Hold ${L.raid} raid${L.raid > 1 ? 's' : ''} first` : ''));
 }

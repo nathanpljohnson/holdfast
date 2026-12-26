@@ -29,7 +29,7 @@ function stock() {
 const buildZoom = v => G.zoom = clamp(v, .85, G.top ? 4 : 2.35);
 function townBuildings() {
   const L = [['Hall', HALL.x, HALL.z, HALL.z + 44, 55]];
-  if (G.out && S.R) {
+  if (G.out && cityOn(G.out)) {
     for (const [, n, k, [x, z]] of cityPlan(G.out)) L.push([k === 'house' ? 'House' : DIST[k][0], x * 16 + 32, z * 16 + 24, z * 16 + 57, 37 + n * 7]);
   } else {
     for (const t of S.town) { const [x,z] = heart(t); L.push([SITE[t[0]][0], x, z, z + 37, 39 + lvl(t) * 6]); }

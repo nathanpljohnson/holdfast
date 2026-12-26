@@ -1,4 +1,4 @@
-const topBox = () => G.out ? [90, 330, W - 90, 960] : [90, 590, W - 90, H - 10], topRise = () => (G.zoom || 1.55) * (innerWidth < innerHeight ? 20 : 52);
+const topBox = () => G.out ? [90, 330, W - 90, 960] : [90, 590, W - 90, H - 10 - Math.max(0, (G.zoom || 1.55) - 1.2) * 66], topRise = () => (G.zoom || 1.55) * (innerWidth < innerHeight ? 20 : 52);
 function openTop() {
   if (G.raid || G.land || G.duel || G.trip || titleOn) return; endSite(); G.build = 1; G.raze = G.mv = 0; G.sel = G.sk = G.drag = G.toast = null; G.undo = []; G.zoom = innerWidth < innerHeight ? 3.6 : 1.9; G.top = { x: W / 2, z: G.out ? 640 : 800, tab: null, sel: null, item: null }; inp.x = inp.y = inp.atk = 0; if (G.p.ride) unseat(); G.p.ch = 0; hint('top', 'Tap a building to use it or upgrade it. Drag it to move it.');
 }
