@@ -42,8 +42,8 @@ function cityPut(r, key, X, Z) {
   const old = G.work; G.work = []; outFolk(); G.work.forEach((w, i) => { if (old[i]) [w.x, w.z, w.yaw] = [old[i].x, old[i].z, old[i].yaw]; }); aside(); if (G.horse) [G.horse.x, G.horse.z] = near([G.horse.x, G.horse.z]); const f = flow(hallTiles(), 0); for (const u of who) if (f[tileAt(u.x, u.z)] >= 1e8) [u.x, u.z] = near(rally());
   bits(X * 16 + 32, 10, Z * 16 + 24, 30, ['#d9b27c', '#c9b184', '#f1e6cf'], 3); G.shake = 3; sfx(was ? 'axe' : 'level'); save(); return 1;
 }
-function cityTiles(r) { if (!S.R || !RG[r]) return; for (const [, , , [x, z]] of cityPlan(r)) for (let i = -1; i < 5; i++) for (let j = -1; j < 4; j++) { TREES.delete(at(clamp(x + i, 0, TW - 1), z + j)); if (i >= 0 && i < 4 && j >= 0 && j < 3) ST[at(x + i, z + j)] = 1; } }
-const cityFolk = r => { if (!S.R || !RG[r]) return; cityPlan(r).slice(0, 2 + prov(r).town * 4).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); for (const w of G.work) if (w.v && !free(...w.at, 0)) w.at = near(w.at); if (prov(r).at) aside(); };
+function cityTiles(r) { if (!cityOn(r)) return; for (const [, , , [x, z]] of cityPlan(r)) for (let i = -1; i < 5; i++) for (let j = -1; j < 4; j++) { TREES.delete(at(clamp(x + i, 0, TW - 1), z + j)); if (i >= 0 && i < 4 && j >= 0 && j < 3) ST[at(x + i, z + j)] = 1; } }
+const cityFolk = r => { if (!cityOn(r)) return; cityPlan(r).slice(0, 2 + prov(r).town * 4).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); for (const w of G.work) if (w.v && !free(...w.at, 0)) w.at = near(w.at); if (prov(r).at) aside(); };
 const SPARE3 = () => ({ food: 24 + 2 * eaten(), wood: 45, stone: 40, silver: 14 });
 function doWork(r, k, keep = {}) { const L = prov(r), c = k === 'road' ? !L.road && ROADC : k === 'town' ? L.town < 4 && townCost(r) : k === 'work' ? L.work < 3 && workCost(r) : k === 'fort' ? L.fort < 3 && fortCost(r) : canD(r, k) && distCost(r, k); if (!c || !Object.keys(c).every(q => (S[q] || 0) >= c[q] + (keep[q] || 0))) return ''; spend(c); if (k === 'town') growCity(r); else if (k === 'road') L.road = 1; else if (k === 'work' || k === 'fort') L[k]++; else addD(r, k); return k === 'road' ? 'a paved road' : k === 'town' ? 'more houses' : k === 'work' ? 'better work' : k === 'fort' ? 'better walls' : DIST[k][0].toLowerCase(); }
 function govern(rep) {
@@ -140,11 +140,11 @@ MAKE.coalheap = () => { const v = vox(22, 10, 14); for (let j = 0; j < 9; j++) b
 for (const [q, paint] of ['#b8473a', '#3f6f96', '#d9b45a'].entries()) MAKE['motor' + q] = () => { const v = vox(16, 13, 28); box(v, 1, 3, 1, 14, 4, 26, paint); box(v, 2, 7, 6, 12, 5, 13, '#8fb7c4'); box(v, 2, 12, 6, 12, 1, 13, '#e9e2cf'); for (const z of [3, 20]) for (const x of [0, 14]) box(v, x, 0, z, 2, 5, 5, '#26262a'); for (const x of [2, 11]) box(v, x, 4, 27, 3, 2, 1, '#fff0b8*'); return verts(v); };
 const cityVariant = (x, z) => (x * 3 + z * 7 + (x > 20 ? 1 : 0)) % 3;
 function cityPaved(r) {
-  const o = new Set(); if (!S.R || !RG[r] || prov(r).o !== 'us' || prov(r).town < 2) return o;
+  const o = new Set(); if (!cityOn(r) || prov(r).o !== 'us' || prov(r).town < 2) return o;
   for (const [, , , [x, z]] of cityPlan(r)) for (let j = -1; j < 5; j++) for (let i = -1; i < 5; i++) if (!terra(r, x + i, z + j)) o.add(at(x + i, z + j));
   return o;
 }
-const cityKey = r => S.R && RG[r] && prov(r).o === 'us' ? [era(), prov(r).town, cityPlan(r).length, prov(r).at ? cityPlan(r).map(q => q[3]).join('/') : ''].join('.') : '';
+const cityKey = r => cityOn(r) && prov(r).o === 'us' ? [era(), prov(r).town, cityPlan(r).length, prov(r).at ? cityPlan(r).map(q => q[3]).join('/') : ''].join('.') : '';
 const sunk = new Map();
 function cityHides(X, Z, tall) { const p = G.p, lean = 20; return p.x > X - 36 - (X < 320 ? lean : 0) && p.x < X + 36 + (X > 320 ? lean : 0) && p.z < Z + 26 && p.z > Z - 30 - tall * .8; }
 function drawCity(l, o, dk) {

@@ -1,7 +1,7 @@
 const joint = (a, r) => [a, ...S.R.a.filter(q => q !== a && heads(q.men) && !(q.to && q.to !== r) && q.fought !== S.R.t && reach2(q).includes(r))], hosts = L => L.reduce((n, a) => n + heads(a.men), 0);
 const helpOf = (a, r) => joint(a, r).length < 2 ? 0 : nextTo(r).filter(q => prov(q).o === prov(r).o && !['sell', 'free', 'rebel'].includes(prov(q).o)).reduce((n, q) => n + prov(q).g * .3, 0);
 const jointMight = (a, r) => joint(a, r).reduce((n, q) => n + armyMight(q, RG[r].t), 0), fieldFor = (a, r) => { const n = hosts(joint(a, r)) + prov(r).g + helpOf(a, r); return n > 72 ? 40 : n > 42 || r === 'high' ? 24 : 0; };
-function fieldSize(land) { const w = land && S.R && S.R.war; TH = 66 + (w && w.r === land && w.big || 0); H = TH * 16; }
+function fieldSize(land, out) { if (!land) { TH = 66 + (out ? 0 : 8 * (S.grow || 0)); H = TH * 16; return; } const w = land && S.R && S.R.war; TH = 66 + (w && w.r === land && w.big || 0); H = TH * 16; }
 const south = () => H - 1056;
 function fieldLine(l) {
   const w = G.war, A = armyStyle(w.h), a = S.R.a[w.a], own = w.big > 24 ? 24 : 18, n = clamp(Math.round(own * clamp((holdMight(l) + helpOf(a, l)) / Math.max(1, jointMight(a, l)), .55, 1.2)), 8, 26), z0 = 985 + south() - 290, o = [];

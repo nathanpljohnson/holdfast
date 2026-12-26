@@ -23,7 +23,7 @@ function drums() {
   ui = { k: 'menu', title: 'They\'ve split up', text: `Two groups are coming. The big one is heading for ${placeN(big)}. You can only be in one place.`, opts: [O(null), O(l)] }; G.split = null; sfx('bell'); return 1;
 }
 function elsewhere(won) {
-  const s = G.split; G.split = null; for (const l of outs()) { const q = S.outs[l]; if (won && !q.hurt) for (const k in GIVES[l]) S[k] += GIVES[l][k]; q.hurt = 0; if (q !== seat()) q.hall = 400; } if (!s) return; const w = s.at ? null : s.l, o = odds(w, s.big === w), held = o === 2 || (o === 1 && Math.random() < .6), name = placeN(w);
+  const s = G.split; G.split = null; for (const l of outs()) { const q = S.outs[l]; if (won && !q.hurt) for (const k in GIVES[l]) S[k] += GIVES[l][k]; if (won && !q.hurt && q.L && !S.run) gainAll(cityMakes(l, { food: 2 * (q.L.town - 1) })); q.hurt = 0; if (q !== seat()) q.hall = 400; } if (!s) return; const w = s.at ? null : s.l, o = odds(w, s.big === w), held = o === 2 || (o === 1 && Math.random() < .6), name = placeN(w);
   if (held) { S.wood += 6; S.stone += 6; toast(`${name[0].toUpperCase() + name.slice(1)} held without you. +6 wood, +6 stone`, 420); return; }
   if (w) { S.outs[w].b = S.outs[w].b.filter((_, i) => i % 3); S.outs[w].hurt = 1; toast(`They broke into ${name} and wrecked a third of it. It sends nothing after the next raid.`, 460); } else { S.b = S.b.filter((_, i) => i % 4); for (const k of ['wood', 'stone', 'food']) S[k] = Math.floor(S[k] * .75); S.hall = Math.min(S.hall, 300); toast('They broke into your hall while you were away. They took a quarter of everything.', 460); }
 }

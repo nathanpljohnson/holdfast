@@ -45,7 +45,7 @@ function treeCard(i) {
   }, { sub: hard ? 'Learn deep picks first.' : `+${n} ${k}`, off: !!hard, ic: k }]] };
 }
 function cityCard(key) {
-  const r = G.out; if (!r || !S.R || !RG[r]) return null; const L = prov(r);
+  const r = G.out; if (!r || !cityOn(r)) return null; const L = prov(r);
   if (key.startsWith('house')) { if (!cityRect(r, key)) return null; const c = townCost(r); return { n: 'Houses', lv: L.town, max: 4, text: `${RG[r].n} is a ${CITY[L.town].toLowerCase()}.${L.town > 1 ? ' New people come every season.' : ''}`, acts: [L.town < 4 ? ['More houses', payFor(c, () => { growCity(r); toast('More people will come every season.'); }), { sub: `${cost(c)}. Room for one more building, more people and more guards.`, off: !afford(c) }] : FULL_UP] }; }
   const D = DIST[key], n = D && dl(r, key); if (!n) return null; const c = distCost(r, key), o = m => Object.entries(D[1]).map(([q, v]) => `${v * m + (key === 'market' && roadAt(r) ? m : 0)} ${RN[q] || q}`).join(', '), g = o(n);
   return { n: D[0], lv: n, max: 3, text: `${g ? `Makes ${g} a season. ` : ''}${D[2]}`, acts: [canD(r, key) ? [`Upgrade to level ${n + 1}`, payFor(c, () => { addD(r, key); sfx('level'); toast('It\'s bigger now.'); }), { sub: `${cost(c)}. ${g ? `Makes ${o(n + 1)} a season.` : D[2]}`, off: !afford(c) }] : FULL_UP] };

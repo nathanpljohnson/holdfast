@@ -7,7 +7,7 @@ const topReach = 20;
 function thingAt(x, z) {
   for (const d of [0, 12]) {
     const Z = z + d, i = tileAt(x, Z);
-    if (G.out) { const key = S.R && cityAt(G.out, x, Z); if (key) return { t: 'city', key }; }
+    if (G.out) { const key = cityOn(G.out) && cityAt(G.out, x, Z); if (key) return { t: 'city', key }; }
     else { const h = houseAt(i); if (h >= 0) return { t: 'town', h }; const f = fixAt(x, Z); if (f) return { t: 'fix', k: f }; }
     if (Math.abs(x - HALL.x) < HALL.w / 2 && Math.abs(Z - HALL.z) < HALL.d / 2) return { t: 'hall' };
     if (B.has(i) && !B.get(i).e) return { t: 'wall', i };

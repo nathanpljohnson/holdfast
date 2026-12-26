@@ -1,6 +1,6 @@
 const TIDYSORT = { house: 'home', chapel: 'home', inn: 'home', healer: 'home', barracks: 'army', gaol: 'army', airfield: 'army' }, tidySort = k => G.out ? k === 'house' ? 'home' : 'work' : TIDYSORT[k] || 'work', tidyOver = (a, b) => Math.abs(a[0] - b[0]) < 4 && Math.abs(a[1] - b[1]) < 3;
 const tidyDoor = (a, b) => { const u = b[0] * 16 + 32, v = b[1] * 16 + 60, x = a[0] * 16, z = a[1] * 16; return u > x - 14 && u < x + 78 && v > z - 14 && v < z + 62; }, tidyClash = (a, b) => G.out ? !apart(a, b) : tidyOver(a, b) || tidyDoor(a, b) || tidyDoor(b, a);
-const tidyKey = () => G.land || (G.out && !(S.R && RG[G.out])) ? '' : [G.out || 'home', G.out ? cityPlan(G.out).map(q => [q[4], q[1], q[3]]).join('|') : S.town.join('|') + JSON.stringify(S.fix), [...B.keys()].join(), TREES.size].join('#');
+const tidyKey = () => G.land || (G.out && !cityOn(G.out)) ? '' : [G.out || 'home', G.out ? cityPlan(G.out).map(q => [q[4], q[1], q[3]]).join('|') : S.town.join('|') + JSON.stringify(S.fix), [...B.keys()].join(), TREES.size].join('#');
 const tidyFoot = ([x, z]) => [...townTiles([0, x, z]), ...[0, 1, 2, 3].map(i => at(x + i, z + 3))];
 let tidyMemo = null, tidyCuts = null;
 function tidyNow() {
