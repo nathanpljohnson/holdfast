@@ -1,5 +1,5 @@
 for (const k of Object.keys(LOOK)) if (/^raider0/.test(k)) { LOOK['crawl' + k.slice(7)] = { ...LOOK[k] }; LOOK['gat' + k.slice(7)] = { ...LOOK[k], beard: 0, cap: '#3a3038' }; }
-TROOP.repeater.e = TROOP.crawl.e = 2;
+TROOP.repeater.e = 2; TROOP.crawl.e = 3;
 const steam = () => !!(S.R && era() > 1), railOn = () => knows('rail') && !(S.R.railOut > S.R.t);
 function sweepGun(u, q) { const a = Math.atan2(q.x - u.x, q.z - u.z); (G.bursts = G.bursts || []).push({ u, a, n: 9, all: 9, t: 0, d: Math.min(hyp(q.x - u.x, q.z - u.z) + 40, 230) }); if (u.team) hint('gat', 'Repeating guns sweep from one side to the other. Get behind a bank until the crew stops to load.'); }
 function burstTick() { if (!G.bursts || !G.bursts.length) return; for (const b of G.bursts) { if (!alive(b.u)) { b.n = 0; continue; } if (b.t++ % 5) continue; const w = b.a + lerp1(-.42, .42, 1 - b.n / b.all) * (b.u.team ? 1 : .5); b.n--; shoot(b.u, b.u.x + Math.sin(w) * b.d, b.u.z + Math.cos(w) * b.d); } G.bursts = G.bursts.filter(b => b.n > 0); }

@@ -4,8 +4,8 @@ const jointMight = (a, r) => joint(a, r).reduce((n, q) => n + armyMight(q, RG[r]
 function fieldSize(land) { const w = land && S.R && S.R.war; TH = 66 + (w && w.r === land && w.big || 0); H = TH * 16; }
 const south = () => H - 1056;
 function fieldLine(l) {
-  const w = G.war, F = (HOUSE[w.h] || HOUSE.sell).fight || HOUSE.sell.fight, foot = F.filter(k => !['brute', 'archer', 'musk', 'gat', 'crawl', 'pav', 'keg', 'torch', 'climber', 'rider'].includes(k)), a = S.R.a[w.a], own = w.big > 24 ? 24 : 18, n = clamp(Math.round(own * clamp((holdMight(l) + helpOf(a, l)) / Math.max(1, jointMight(a, l)), .55, 1.2)), 8, 26), z0 = 985 + south() - 290, o = [];
-  for (let i = 0; i < n; i++) { const row = i / 9 | 0, m = Math.min(9, n - row * 9); o.push([row === 1 ? bigGun() ? 'musk' : 'archer' : foot.length ? foot[i % foot.length] : 'raider', ...near([320 + (i % 9 - (m - 1) / 2) * 32, z0 - row * 34], 1)]); } if (w.big > 24) for (const x of [150, 490]) o.push([steam() ? 'crawl' : 'brute', ...near([x, z0 - 20], 1)]); return o;
+  const w = G.war, A = armyStyle(w.h), a = S.R.a[w.a], own = w.big > 24 ? 24 : 18, n = clamp(Math.round(own * clamp((holdMight(l) + helpOf(a, l)) / Math.max(1, jointMight(a, l)), .55, 1.2)), 8, 26), z0 = 985 + south() - 290, o = [];
+  for (let i = 0; i < n; i++) { const row = i / 9 | 0, m = Math.min(9, n - row * 9); o.push([row === 1 ? A.shot : A.foot, ...near([320 + (i % 9 - (m - 1) / 2) * 32, z0 - row * 34], 1)]); } if (w.big > 24) for (const x of [150, 490]) o.push([A.heavy, ...near([x, z0 - 20], 1)]); return o;
 }
 function ranks(w, L, x, z) {
   const max = w.big > 24 ? 24 : w.big ? 18 : 12, T = Math.max(1, hosts(L)); w.Ls = []; L.forEach((a, i) => { const m = cap2(a), k = L.length < 2 ? max : Math.max(3, Math.round(max * heads(a.men) / T)), X = clamp(x + (L.length < 2 ? 0 : (i - (L.length - 1) / 2) * 120), 90, 550), B2 = bodies(a.men, k, X, z, 1 + .08 * vetN(a) + (m ? .05 * level(m) : 0)); for (const u of B2) u.guest = 1; w.Ls.push([a, B2]); if (m && !G.u.some(u => u.m === m)) { const u = soldier(m, ...near([X + 20, z - 16])); G.u.push(u); } }); w.L = w.Ls.flatMap(q => q[1]); w.n0 = w.L.length;

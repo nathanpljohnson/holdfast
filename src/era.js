@@ -1,12 +1,51 @@
 const BUILT = 3, era = () => S.R ? clamp(S.R.era || 0, 0, BUILT) : 0, ideas = a => Object.keys(TECH).filter(k => TECH[k].a === a && knows(k)).length, CLOSE = { 1: 'guns4', 2: 'time4', 3: 'sky4' }, ageSettled = () => !era() || !!S.R.ch[CLOSE[era()]], ripe = () => era() < BUILT && ideas(3 + era()) > 2 && WORKS[era()][0]() && ageSettled(), twoOf = (k, n, m) => LV(k) ? `build a second ${n}, or upgrade the one you have` : `build two ${m}, or build one and upgrade it`, WORKS = [[() => S.town.some(t => t[0] === 'library' && lvl(t) > 1), () => LV('library') ? 'upgrade your library to level 2' : 'build a library and upgrade it to level 2'], [() => LV('pmill') > 1, () => twoOf('pmill', 'powder mill', 'powder mills')], [() => LV('cpit') > 1, () => twoOf('cpit', 'coal pit', 'coal pits')]], GUNS = ['musk', 'gunner', 'gun', 'gat', 'repeater', 'rep'], far2 = w => ['bow', 'gun', 'rep'].includes(w), FIGHT0 = Object.fromEntries(HK.map(h => [h, HOUSE[h].fight])), NAME0 = [PIECE.cata.n, KIND.cat.name], NOFX2 = '#5f6470';
 for (const k of Object.keys(LOOK)) if (/^archer/.test(k)) LOOK['musk' + k.slice(6)] = { ...LOOK[k], hood: undefined, cap: '#2f2a34', band: undefined };
-const modern = L => L.map((k, i) => k === 'archer' ? 'musk' : k === 'climber' && i % 2 ? 'musk' : k === 'torch' ? era() > 1 ? 'gat' : 'keg' : era() > 1 && k === 'brute' ? 'crawl' : era() > 1 && k === 'keg' ? 'gat' : k), MUSK0 = { ...KIND.musk };
+const AGE_ARMS = [
+  { line: ['raider', 'shield', 'archer', 'brute'], foot: 'raider', shot: 'archer', heavy: 'brute', breach: 'ram', gun: 'cat', wall: 'wood' },
+  { line: ['musk', 'infantry', 'musk', 'musk', 'pike', 'musk', 'cannon'], foot: 'infantry', shot: 'musk', heavy: 'cannon', breach: 'keg', gun: 'cannon', wall: 'earth' },
+  { line: ['rifle', 'infantry', 'rifle', 'sapper', 'gat', 'infantry', 'rifle'], foot: 'infantry', shot: 'rifle', heavy: 'cannon', breach: 'sapper', gun: 'cannon', wall: 'brick' },
+  { line: ['rifle', 'infantry', 'rifle', 'gat', 'infantry', 'rifle', 'crawl'], foot: 'infantry', shot: 'rifle', heavy: 'crawl', breach: 'crawl', gun: 'cannon', wall: 'concrete' }
+];
+KIND.infantry = { ...KIND.spear, r: 24, name: 'infantry' };
+KIND.rifle = { ...KIND.musk, wind: 52, cd: 125, r: 190, name: 'rifleman' };
+GUNS.push('rifle', 'postgun');
+for (const k of ['infantry', 'rifle', 'cannon', 'sapper', 'pike']) {
+  LOOK[k] = { ...LOOK.t_gunner };
+  for (const h of [...HK, 'harrow']) LOOK[k + '_' + h] = { ...(LOOK['musk_' + h] || LOOK.musk), cap: '#45414a' };
+}
+LOOK.t_infantry = LOOK.t_gunner; LOOK.t_rifle = LOOK.t_gunner;
+const militaryAge = h => {
+  const e = era(), R = S.R;
+  if (!e || !HOUSE[h] || !R.diffusion || R.diffusion.e !== e) return e;
+  if (R.t >= R.diffusion.t + (R.diffusion.wait[h] || 0)) return e;
+  return Math.max(e === 1 ? 1 : e - 1, 0);
+};
+const armyStyle = h => AGE_ARMS[militaryAge(h)], fortStyle = b => armyStyle(b.e ? G.war?.h || G.by : null);
+function armsFor(k, e, team) {
+  if (!e || KIND[k].boss) return k;
+  const a = AGE_ARMS[e];
+  if (k === 'cat' || k === 'cannon') return a.gun;
+  if (k === 'ram' || k === 'keg') return a.breach;
+  if (k === 'crawl' || k === 'brute') return a.heavy;
+  if (['gat', 'repeater'].includes(k) && e > 1) return k;
+  if (k === 'sapper' && e === 2 || k === 'pike' && e === 1) return k;
+  return KIND[k].shoot || k === 'torch' ? team || e > 1 ? a.shot : 'gunner' : a.foot;
+}
+const battleRoster = h => militaryAge(h) ? armyStyle(h).line : (FIGHT0[h] || FIGHT0.sell);
+function spreadArms(e) {
+  const origin = ['','sea','rail','sent'][e], coast = held2(origin);
+  const wait = Object.fromEntries(HK.map((h, i) => {
+    const near = held2(h).some(r => nextTo(r).some(q => coast.includes(q))) || S.R.tr.some(t => t.h === h);
+    return [h, h === origin ? 0 : near ? 1 + i % 3 : 3 + i % 4];
+  }));
+  S.R.diffusion = { e, t: S.R.t, wait };
+}
 function eraFix() {
-  const R = S.R; if (R.era === undefined) R.era = R.came4 !== undefined ? 3 : R.came3 !== undefined ? 2 : R.came !== undefined ? 1 : 0; const e = era(); R.h.sea = R.h.sea || { m: -2, st: 'gone', truce: 0, sec: 0, hook: 0, kin: [], mar: null, big: 0 }; if (R.came === undefined) R.h.sea.st = 'gone'; R.h.rail = R.h.rail || { m: 0, st: 'gone', truce: 0, sec: 0, hook: 0, kin: [], mar: null, big: 0 }; if (R.came3 === undefined) R.h.rail.st = 'gone'; Object.assign(KIND.musk, MUSK0, e > 1 ? { wind: 52, cd: 125, r: 190 } : {}); for (const h of HK) HOUSE[h].fight = e ? modern(FIGHT0[h]) : FIGHT0[h]; const c = e && knows('cannon'); PIECE.cata.n = c ? 'Cannon' : NAME0[0]; KIND.cat.name = e ? 'cannon' : NAME0[1];
+  const R = S.R; if (R.era === undefined) R.era = R.came4 !== undefined ? 3 : R.came3 !== undefined ? 2 : R.came !== undefined ? 1 : 0; const e = era(); R.h.sea = R.h.sea || { m: -2, st: 'gone', truce: 0, sec: 0, hook: 0, kin: [], mar: null, big: 0 }; if (R.came === undefined) R.h.sea.st = 'gone'; R.h.rail = R.h.rail || { m: 0, st: 'gone', truce: 0, sec: 0, hook: 0, kin: [], mar: null, big: 0 }; if (R.came3 === undefined) R.h.rail.st = 'gone'; for (const h of HK) HOUSE[h].fight = battleRoster(h); const c = e && knows('cannon'); PIECE.cata.n = c ? 'Cannon' : NAME0[0]; KIND.cat.name = e ? 'cannon' : NAME0[1];
   const swapIn = (k, old) => { if (S.weps.includes(k)) return; S.weps = [...S.weps.filter(w => !old.includes(w)), k]; S.wep = k; if (G) G.gain = [k, 330]; }; if (e && knows('match') && !S.weps.includes('rep')) swapIn('gun', ['bow']); if (e > 1 && knows('repeat')) swapIn('rep', ['bow', 'gun']); skyFix();
 }
-const bigGun = () => !!(S.R && era()), ourGun = () => bigGun() && knows('cannon');
-function eraOff() { for (const h of HK) HOUSE[h].fight = FIGHT0[h]; PIECE.cata.n = NAME0[0]; KIND.cat.name = NAME0[1]; Object.assign(KIND.musk, MUSK0); }
+const bigGun = () => !!(S.R && era()), ourGun = () => bigGun();
+function eraOff() { for (const h of HK) HOUSE[h].fight = FIGHT0[h]; PIECE.cata.n = NAME0[0]; KIND.cat.name = NAME0[1]; }
 function landing(h, L, g) {
   const spare = r => { const o = prov(r).o; return o !== 'us' && o !== h && (S.R.end || (r !== 'high' && HOUSE[o] && HOUSE[o].seat !== r && held2(o).length > 1)); }, any = LANDS.filter(r => !overSea(r)), all = [...new Set([...L, ...any])].filter(spare), foe2 = all.filter(r => !house(prov(r).o) || !['ally', 'vassal'].includes(house(prov(r).o).st)), got = (foe2.length ? foe2 : all).slice(0, 3); if (!got.length) { const r = [...L, ...any].find(q => prov(q).o === 'us' && !heirs().some(k => k.land === q)); if (r) got.push(r); }
   got.forEach((r, i) => { if (prov(r).gov) dropGov(r); seize(r, h); prov(r).g = Math.round((g + 5 * i) * hd().more); prov(r).fort = Math.max(2, prov(r).fort); if (S.R.fog) reveal(r, 1); }); return got.map(r => RG[r].n).join(', ').replace(/, ([^,]*)$/, ' and $1');
@@ -16,7 +55,7 @@ function newEra() {
   if (e === 1) { R.came = R.t; const t = landing('sea', ['pier', 'salt', 'bridge', 'marr', 'winter', 'abbey'], 26); Object.assign(house('sea'), { st: 'war', m: -3, truce: 4 }); L = ['Your smith mixes something in a bucket, and the bucket goes through the roof.', 'Somebody else worked it out first. That week there are ships off the coast, more than anyone can count.', `They call themselves the Long Company. By morning they're in ${t}. The walls there are lying down.`]; }
   if (e === 2) { R.came3 = R.t; const t = landing('rail', R.end ? ['winter', 'high', 'abbey', 'skarn', 'ride', 'bridge'] : ['winter', 'abbey', 'skarn', 'ride', 'bridge'], 38); Object.assign(house('rail'), { st: 'peace', m: 0, truce: 6 }); L = ['Your kettle lifts its own lid. Your smith stares at it for most of an afternoon.', 'Up north they\'ve been staring at kettles for longer. A company called the Northern Line has lent every lord in the kingdom the money for a railway.', `Most of them couldn't pay it back. The Northern Line runs ${t} now. It's very polite about it.`]; }
   if (e === 3) { R.came4 = R.t; L = [R.railOut > R.t ? 'The trains aren\'t running. The engineers have nothing to do, and that\'s never safe.' : 'The trains go everywhere now. The engineers are bored, and that\'s never safe.', 'Then the engineers\' children start jumping off barns with wings tied to their arms.', 'Most of them land in hay. One of them doesn\'t land for quite a while.']; }
-  eraFix(); return L;
+  spreadArms(e); eraFix(); return L;
 }
 function eraTurn() { if (!ripe()) return; const L = newEra(), e = era(); G.show.push(() => { sfx('level'); card(`The age of ${AGES[3 + e].toLowerCase()}`, 'You learned your way here'); say(L, save); }); }
 const friendly2 = h => !held2(h).length || ['ally', 'vassal'].includes(house(h).st), taleDone = () => { const c = S.R.ch, e = era(); return e === 0 || (e === 1 ? !!c.guns4 && friendly2('sea') : e === 2 ? !!c.time4 && (c.halt !== 'win' || friendly2('rail')) : !!c.skyend); }, storyDone = () => !!S.R.end && taleDone(), waitOld = () => !ageSettled() && S.R.t - S.R.old.t < 18;
@@ -37,7 +76,7 @@ function banks() {
 const dugIn = q => steam() && banks().some(b => Math.abs(b.x - q.x) < 24 && Math.abs(b.z - q.z) < 22), covered = (q, s) => s.gun && banks().some(b => Math.abs(b.x - q.x) < 30 && Math.abs(b.z - q.z) < 26 && (b.z - q.z) * -s.vz > 0);
 function gunShot(u, s) { s.gun = 1; s.arc = 0; const k = Math.max(5, hyp(s.vx * s.n, s.vz * s.n) / 11) / s.n; s.vx /= k; s.vz /= k; s.n *= k; if (!u.team) planeHit(u, s); sfx('shot'); (G.puffs = G.puffs || []).push([u.x + s.vx, s.y0, u.z + s.vz, s.vx * .12, s.vz * .12]); if (u.k === 'musk') hint('musk', 'Gunners take a long time to reload. Get behind an earth bank, or charge them right after they fire.'); }
 function fireCannon(u, x, z) { const a = Math.atan2(x - u.x, z - u.z), foe2 = u.team; sfx('boom'); G.shake = Math.max(G.shake, 5); u.fire = 14; for (let i = 0; i < 7; i++) (G.puffs = G.puffs || []).push([u.x + Math.sin(a) * 24, 14, u.z + Math.cos(a) * 24, Math.sin(a) * (.6 + i * .3), Math.cos(a) * (.6 + i * .3), 1]); for (const d of [0, 34, 68]) drop(x + Math.sin(a) * (d - 24), z + Math.cos(a) * (d - 24), d ? 20 : 28, (foe2 ? 62 : 24) + d * .22 | 0, foe2 ? 20 : 46, foe2 ? { ball: 1 } : { ours: 1, ball: 1 }); if (foe2) hint('ball', 'Cannon shots hit and then keep bouncing in the same line. Step sideways, not back.'); }
-function batter(u) { if (!G.land || u.k !== 'cannon' || u.cd > 0 || u.tgt) return 0; let j = -1, bd = 210; for (const [i, w] of B) { const [x, z] = mid(i), d = hyp(x - u.x, z - u.z); if (w.e && d < bd) { bd = d; j = i; } } if (j < 0) return 0; const [x, z] = mid(j); face(u, x, z, 9); u.cd = 170; u.st = 'rec'; u.n = 30; fireCannon(u, x, z); hitBuild(j, 90); return 1; }
+function batter(u) { if ((!G.land && !G.raid) || u.k !== 'cannon' || u.cd > 0 || u.tgt) return 0; let j = -1, bd = 210; for (const [i, w] of B) { const [x, z] = mid(i), d = hyp(x - u.x, z - u.z); if (!!w.e !== !!u.team && d < bd) { bd = d; j = i; } } if (j < 0 && !(u.team && !G.land && hyp(HALL.x - u.x, HALL.z - u.z) < 210)) return 0; const [x, z] = j < 0 ? [HALL.x, HALL.z] : mid(j); face(u, x, z, 9); u.cd = 170; u.st = 'rec'; u.n = 30; fireCannon(u, x, z); if (j < 0) hitHall(26); else hitBuild(j, 90); return 1; }
 TS.volley = 'Lines up the guns'; TROOP.gunner.e = TROOP.cannon.e = 1;
 function volley(u, q, hot2) { const a = Math.atan2(q.x - u.x, q.z - u.z), c = Math.cos(a), s = Math.sin(a), gap = ((u.pi || 0) % 5 - 2) * 30; for (const r of hot2 ? [0, 1] : [0]) for (let i = -5; i <= 5; i++) { const e = i * 26 + (r ? 13 : 0); if (Math.abs(e - (r ? -gap : gap)) < 26) continue; drop(q.x + c * e + s * r * 26, q.z - s * e + c * r * 26, 15, 58 + r * 38, 17, { rain: 1 }); } sfx('tell'); hint('volley', 'They\'re lining up the guns. There\'s always one gap in the line. Stand in it.'); }
 
