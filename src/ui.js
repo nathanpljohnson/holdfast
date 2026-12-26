@@ -53,7 +53,7 @@ $('#citysize').addEventListener('click', () => { if (LAB === 'growth' && !ui) la
 $('#townmap').addEventListener('click', () => { if (!ui) townMap(); });
 $('#buildzoom').addEventListener('click', e => { const b = e.target.closest('button'); if (b) buildZoom((G.zoom || 1.55) + (b === e.currentTarget.firstElementChild ? .27 : -.27)); });
 function buildingNames() {
-  const el = $('#townnames'), p = G.p, L = titleOn || ui || G.land || G.raid ? [] : townBuildings().filter(b => (G.build || G.site || hyp(p.x - b[1], p.z - b[2]) < 145) && seen(b[1], b[2], 25));
+  const el = $('#townnames'), p = G.p, L = titleOn || ui || G.land || G.raid ? [] : townBuildings().filter(b => ((G.build || G.site) && !(G.out && b[0] === 'House') || hyp(p.x - b[1], p.z - b[2]) < (G.out && b[0] === 'House' ? 75 : 145)) && seen(b[1], b[2], 25));
   while (el.children.length < L.length) el.append(document.createElement('span'));
   while (el.children.length > L.length) el.lastChild.remove();
   if (!L.length) return;

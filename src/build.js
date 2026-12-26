@@ -69,7 +69,7 @@ function spreadDots(P, w, h, d) {
   return L;
 }
 function townMap() {
-  const L = townBuildings();
+  const all = townBuildings(), L = G.out ? all.filter((b, i) => b[0] !== 'House' || all.findIndex(q => q[0] === 'House') === i) : all;
   ui = { k: 'townmap', title: G.out ? RG[G.out].n : 'Your town', text: 'Pick a building to see the way.', points: L, opts: [...L.map(b => [b[0], () => goTownBuilding(b)]), ['Close', () => { ui = null; }]] };
 }
 function wallSuggestion() {

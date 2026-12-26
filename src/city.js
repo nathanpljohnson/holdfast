@@ -9,9 +9,9 @@ function addD(r, k) { const L = prov(r); recity(r, () => { L.d = L.d || {}; L.d[
 const cityMakes = (r, o) => { for (const k of DK) { const n = dl(r, k); if (n) for (const q in DIST[k][1]) o[q] = (o[q] || 0) + DIST[k][1][q] * n + (k === 'market' && roadAt(r) ? n : 0); } return o; }, forgeUp = () => 1 + Math.min(.18, .03 * allD('forge'));
 const PLOTS = [33, 38, 43, 48, 53, 58].flatMap(z => [[14, z], [22, z]]).concat([33, 38, 43, 48, 53, 58].flatMap(z => [[9, z], [27, z]])), inPlot = ([x, z], f) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) if (f(x + i, z + j)) return true; return false; };
 const plotsAt = r => { const b = new Set(((S.outs[r] || {}).b || []).map(q => q[0])); return PLOTS.filter(p => !inPlot(p, (x, z) => terra(r, x, z) || b.has(at(x, z)))); };
-const cityPlan = r => { const P = plotsAt(r), L = prov(r); return [...Object.keys(L.d || {}).filter(k => dl(r, k)).map(k => ['bld:' + DIST[k][3], dl(r, k), k]), ...Array.from({ length: 2 * L.town - 1 }, (_, i) => ['bld:house', i % 3 === 0 ? Math.max(1, L.town - 1) : 1, 'house'])].slice(0, P.length).map((q, i) => [...q, P[i]]); };
+const cityPlan = r => { const P = plotsAt(r), L = prov(r); return [...Object.keys(L.d || {}).filter(k => dl(r, k)).map(k => ['bld:' + DIST[k][3], dl(r, k), k]), ...Array.from({ length: [0, 1, 4, 9, 20][L.town] || 1 }, (_, i) => ['bld:house', clamp(L.town - (i / 5 | 0) + (i % 3 === 0 ? 0 : -1), 1, 4), 'house'])].slice(0, P.length).map((q, i) => [...q, P[i]]); };
 function cityTiles(r) { if (!S.R || !RG[r]) return; for (const [, , , [x, z]] of cityPlan(r)) for (let i = -1; i < 5; i++) for (let j = -1; j < 4; j++) { TREES.delete(at(clamp(x + i, 0, TW - 1), z + j)); if (i >= 0 && i < 4 && j >= 0 && j < 3) ST[at(x + i, z + j)] = 1; } }
-const cityFolk = r => { if (!S.R || !RG[r]) return; cityPlan(r).slice(0, 2 + prov(r).town * 3).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); };
+const cityFolk = r => { if (!S.R || !RG[r]) return; cityPlan(r).slice(0, 2 + prov(r).town * 4).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); };
 const SPARE3 = () => ({ food: 24 + 2 * eaten(), wood: 45, stone: 40, silver: 14 });
 function doWork(r, k, keep = {}) { const L = prov(r), c = k === 'road' ? !L.road && ROADC : k === 'town' ? L.town < 4 && townCost(r) : k === 'work' ? L.work < 3 && workCost(r) : k === 'fort' ? L.fort < 3 && fortCost(r) : canD(r, k) && distCost(r, k); if (!c || !Object.keys(c).every(q => (S[q] || 0) >= c[q] + (keep[q] || 0))) return ''; spend(c); if (k === 'town') growCity(r); else if (k === 'road') L.road = 1; else if (k === 'work' || k === 'fort') L[k]++; else addD(r, k); return k === 'road' ? 'a paved road' : k === 'town' ? 'more houses' : k === 'work' ? 'better work' : k === 'fort' ? 'better walls' : DIST[k][0].toLowerCase(); }
 function govern(rep) {
@@ -38,37 +38,96 @@ const CITY_SHAPES = {
   hall: [56, 22, 36, '#bea278', '#56475a'], house: [30, 21, 23, '#bb8a62', '#813e37'], market: [54, 13, 36, '#ba945e', '#963d4a'], forge: [42, 16, 29, '#79727b', '#504758'], school: [44, 25, 31, '#c0aa91', '#46647e'],
   harbor: [50, 16, 28, '#8b6c57', '#426964'], granary: [37, 23, 30, '#bd9657', '#92643c'], quarters: [50, 20, 28, '#998b73', '#4d6082']
 };
-function citySilhouette(k, n, e = era()) {
-  const key = `city:${k}:${n}:${e}`; if (MAKE[key]) return key;
+function cityHall(n, e) {
+  const [w, base, d, wall, roof] = CITY_SHAPES.hall, h = base + (n - 1) * 8 + e * 3, v = vox(60, h + 26, 44), x = 30 - (w >> 1), z = 22 - (d >> 1);
+  const rim = e === 3 ? '#adad9e' : e === 2 ? '#8d6658' : e === 1 ? '#bea98d' : '#695444';
+  box(v, x, 0, z, w, h, d, (i,j) => hx(j < 3 || j % 9 === 0 ? rim : wall));
+  for (let f = 7; f < h - 2; f += 10) for (let i = 6; i < w - 3; i += 10) box(v, x + i, f, z + d - 1, 4, 4, 2, '#30424f');
+  box(v, 27, 0, z + d - 1, 6, 9, 2, '#483631');
+  for (const a of [x,x + w - 10]) {
+    box(v, a, h, z, 10, 8 + e * 2, d, rim);
+    for (let i = 2; i < d; i += 6) box(v, a, h + 8 + e * 2, z + i, 10, 3, 3, roof);
+  }
+  box(v, 18, h, 10, 24, 10, 24, wall);
+  box(v, 16, h + 10, 8, 28, 4, 28, e > 1 ? '#495963' : roof);
+  box(v, 24, 0, z + d, 12, 11, 2, '#493628');
+  return verts(v, { at: [30,0,22] });
+}
+const ERA_LOOK = [
+  { wall: ['#d9c39a', '#cdb083', '#dccaa6'], trim: '#5c4230', roof: ['#b98f43', '#94503a', '#a67c3c'], glass: '#4a3a2c' },
+  { wall: ['#b9b0a0', '#cbbd9f', '#a9a498'], trim: '#7c7568', roof: ['#4a6480', '#5b5478', '#3f6c70'], glass: '#e9c46f' },
+  { wall: ['#93473a', '#a6573f', '#7d4038'], trim: '#d2b48c', roof: ['#3d3a40', '#4a4348', '#37383f'], glass: '#f2c469' },
+  { wall: ['#d8d9cf', '#c3cfd2', '#e2d5bd'], trim: '#7f949c', roof: ['#5f8f86', '#8b969b', '#6a9a62'], glass: '#5fa0b8' }
+];
+const cityFloors = (n, e) => [[1, 1, 2, 2], [2, 2, 3, 3], [2, 3, 4, 4], [3, 4, 5, 6]][e][clamp(n, 1, 4) - 1];
+function citySilhouette(k, n, e = era(), t = 0) {
+  const key = `city:${k}:${n}:${e}:${t}`; if (MAKE[key]) return key;
   MAKE[key] = () => {
-    const [w, base, d, wall, roof] = CITY_SHAPES[k], h = base + (n - 1) * 8 + e * 3, v = vox(60, h + 26, 44), x = 30 - (w >> 1), z = 22 - (d >> 1);
-    const rim = e === 3 ? '#adad9e' : e === 2 ? '#8d6658' : e === 1 ? '#bea98d' : '#695444';
-    box(v, x, 0, z, w, h, d, (i,j) => hx(j < 3 || j % 9 === 0 ? rim : wall));
-    for (let f = 7; f < h - 2; f += 10) for (let i = 6; i < w - 3; i += 10) box(v, x + i, f, z + d - 1, 4, 4, 2, '#30424f');
-    box(v, 27, 0, z + d - 1, 6, 9, 2, '#483631');
-    if (k === 'hall') {
-      for (const a of [x,x + w - 10]) {
-        box(v, a, h, z, 10, 8 + e * 2, d, rim);
-        for (let i = 2; i < d; i += 6) box(v, a, h + 8 + e * 2, z + i, 10, 3, 3, roof);
+    if (k === 'hall') return cityHall(n, e);
+    const L = ERA_LOOK[e], [w0, , d0, , accent] = CITY_SHAPES[k], home = k === 'house', w = home ? [34, 42, 50][t] : w0, d = home ? [30, 34, 28][t] : Math.min(36, d0 + 4), h = 4 + cityFloors(n, e) * 10, v = vox(64, h + 46, 48), x = 32 - (w >> 1), z = 22 - (d >> 1);
+    const wall = L.wall[t], roof = home ? L.roof[t] : accent, trim = L.trim;
+    const block = (bx, by, bz, bw, bh, bd) => {
+      box(v, bx, by, bz, bw, bh, bd, (i, j, q) => { const a = i - bx, y = j - by; return hx(e === 0 ? (a < 2 || a > bw - 3 || y % 10 > 7 || (a + y) % 18 === 0 ? trim : wall) : e === 1 ? (by + y < 5 || a < 2 || a > bw - 3 ? trim : wall) : e === 2 ? (y % 10 === 9 ? trim : (a + (y >> 1) % 2 * 3) % 7 === 0 || y % 4 === 3 ? shade(hx(wall), .86) : wall) : y % 10 > 7 ? trim : wall); });
+      for (let y = 4; y + 5 < bh; y += 10) {
+        if (e === 3) { box(v, bx + 3, by + y, bz + bd - 1, bw - 6, 4, 1, (i) => hx((i - bx) % 9 === 2 ? trim : (i * 7 + y) % 5 === 0 ? '#f6dfa0*' : L.glass)); box(v, bx + bw - 1, by + y, bz + 3, 1, 4, bd - 6, L.glass); box(v, bx, by + y, bz + 3, 1, 4, bd - 6, L.glass); continue; }
+        for (let a = 5; a < bw - 6; a += 9) { const lit = e > 0 && (a * 3 + y + t) % 4 === 0; box(v, bx + a, by + y, bz + bd - 1, 5, 5, 1, lit ? '#ffcf73*' : e === 2 ? '#45525c' : e === 1 ? '#3b4a58' : L.glass); if (e) box(v, bx + a - 1, by + y - 1, bz + bd - 1, 7, 1, 2, trim); }
+        for (let q = 5; q < bd - 6; q += 10) { box(v, bx + bw - 1, by + y, bz + q, 1, 5, 4, '#3b4650'); box(v, bx, by + y, bz + q, 1, 5, 4, '#3b4650'); }
       }
-      box(v, 18, h, 10, 24, 10, 24, wall);
-      box(v, 16, h + 10, 8, 28, 4, 28, e > 1 ? '#495963' : roof);
-      box(v, 24, 0, z + d, 12, 11, 2, '#493628');
-    } else if (k === 'market') {
-      for (let i = 0; i < w; i += 5) box(v, x + i, h - 2, z + d - 2, Math.min(5,w - i), 3, 10, i % 10 ? '#f3d19d' : roof);
-    } else if (k === 'forge') {
-      box(v, x + w - 11, h, z + 7, 10, 20, 9, rim); box(v, x + w - 12, h + 19, z + 6, 12, 3, 11, roof);
-    } else if (k === 'school') {
-      box(v, 23, h, 13, 15, 16, 15, rim); box(v, 21, h + 16, 11, 19, 4, 19, roof);
-    } else if (k === 'harbor') {
-      for (const i of [x + 5, x + w - 9]) box(v, i, 0, z + d - 1, 4, h + 14, 4, rim);
-      box(v, x, h + 10, z + d - 1, w, 4, 5, roof);
-    } else if (e < 2) {
-      for (let i = 0; i < 8; i++) box(v, x + i, h + i, z - 1, w - i * 2, 1, d + 2, roof);
-    } else box(v, x - 1, h, z - 1, w + 2, 4, d + 2, roof);
-    return verts(v, { at: [30,0,22] });
+    };
+    block(x, 0, z, w, h, d); box(v, 29, 0, z + d - 1, 7, 9, 2, '#483631'); let top = h;
+    if (e < 2) {
+      const step = e ? 1 : 2, R = Math.ceil((d + 4) / 2 / step);
+      for (let i = 0; i < R; i++) box(v, x - 2, h + i, z - 2 + i * step, w + 4, 1, d + 4 - i * 2 * step, (a, y) => hx(e ? (a + y * 3) % 6 === 0 || y % 3 === 0 ? shade(hx(roof), .82) : roof : (a * 5 + y * 3) % 7 < 2 ? shade(hx(roof), .84) : roof));
+      top = h + R;
+      if (e) { for (const c of t === 1 ? [x + 5, x + w - 10] : [x + w - 10]) { box(v, c, h, z + 6, 5, R + 6, 5, '#8d7868'); box(v, c - 1, h + R + 5, z + 5, 7, 2, 7, trim); } if (w > 38) { box(v, 27, h, z + d - 9, 10, 8, 9, wall); box(v, 29, h + 2, z + d - 1, 6, 5, 1, '#ffcf73*'); for (let i = 0; i < 4; i++) box(v, 26 + i, h + 8 + i, z + d - 10, 12 - i * 2, 1, 11, roof); } }
+      else if (t === 1) box(v, x + 6, h, z + 7, 5, R + 4, 5, '#7c6f66');
+    } else if (e === 2) {
+      box(v, x - 1, h, z - 1, w + 2, 3, d + 2, trim); box(v, x + 2, h + 1, z + 2, w - 4, 2, d - 4, roof);
+      if (home && t === 2) for (let q = 0; q < 3; q++) for (let i = 0; i < 7; i++) box(v, x + 3, h + 3 + i, z + 2 + q * 8 + i, w - 6, 1, 1, i > 2 ? '#8fb3bd' : roof);
+      else { const c = x + w - 13; box(v, c, h, z + 5, 9, 20 + t * 6, 9, (i, y) => hx(y % 8 === 0 ? '#d2b48c' : '#8a4336')); box(v, c - 1, h + 20 + t * 6, z + 4, 11, 3, 11, '#33302f'); box(v, x + 6, h + 3, z + 8, 14, 3, 12, '#8fb3bd'); }
+      top = h + 3;
+    } else {
+      box(v, x - 1, h, z - 1, w + 2, 2, d + 2, trim); box(v, x + 2, h + 1, z + 2, w - 4, 2, d - 4, t === 2 ? '#6a9a62' : '#b9bdb6'); top = h + 3;
+      const u = 10 + n * 3; if (t < 2 || !home) { block(x + 7, h + 2, z + 5, w - 14, u, d - 10); box(v, x + 6, h + 2 + u, z + 4, w - 12, 2, d - 8, roof); top = h + 4 + u; }
+      if (t === 0) { box(v, 31, top, z + 12, 2, 14, 2, '#8a8f90'); box(v, 30, top + 13, z + 11, 4, 2, 4, '#ff6a4a*'); }
+      else if (t === 1) { box(v, 24, top, z + 10, 12, 3, 10, '#6f5a48'); box(v, 25, top + 3, z + 11, 10, 8, 8, '#a0764f'); } else for (let i = 0; i < 4; i++) box(v, x + 6 + i * 10, top, z + 8 + i % 2 * 7, 5, 4, 5, '#4f7f4c');
+    }
+    if (k === 'market') for (let i = 0; i < w; i += 5) box(v, x + i, 10, z + d - 1, Math.min(5, w - i), 3, 9, i % 10 ? '#f3d19d' : accent);
+    else if (k === 'forge') { box(v, x + 3, h, z + 5, 12, 30, 12, e ? '#6d6a6c' : '#7c7268'); box(v, x + 2, h + 30, z + 4, 14, 3, 14, '#38343a'); box(v, x + 5, 2, z + d - 1, 11, 9, 2, '#ff8a3c*'); }
+    else if (k === 'school') { box(v, 25, h, 14, 14, 26, 14, wall); box(v, 24, h + 26, 13, 16, 3, 16, accent); box(v, 28, h + 29, 17, 8, 8, 8, accent); box(v, 29, h + 14, 28, 6, 6, 1, '#fff1c4*'); }
+    else if (k === 'harbor') { for (const i of [x + 4, x + w - 8]) box(v, i, 0, z + d, 4, h + 16, 4, e > 1 ? '#6b7378' : '#6a4c36'); box(v, x, h + 14, z + d, w, 4, 5, accent); box(v, 31, h - 2, z + d + 2, 1, 16, 1, '#2f2a2a'); box(v, 28, h - 8, z + d, 8, 7, 6, '#a8793f'); }
+    else if (k === 'granary') { for (const c of [x + 8, x + w - 8]) for (let y = 0; y < h + 12; y++) ball(v, c, y, z + d - 5, 7, y % 9 === 0 ? trim : '#c8a765', .6); }
+    else if (k === 'quarters') { for (const c of [x - 3, x + w - 7]) { box(v, c, 0, z + d - 8, 10, h + 12, 10, e > 2 ? '#aab0ad' : trim); for (let i = 0; i < 10; i += 4) box(v, c + i, h + 12, z + d - 8, 2, 3, 10, trim); } }
+    return verts(v, { at: [32, 0, 22] });
   };
   return key;
+}
+MAKE.cartbox = () => { const v = vox(16, 14, 12); box(v, 0, 0, 1, 7, 9, 7, (i, j) => hx(j === 2 || j === 6 ? '#4a4038' : '#8c5f38')); box(v, 8, 0, 3, 7, 7, 7, '#a87b48'); box(v, 3, 9, 2, 6, 5, 6, '#b58a55'); return verts(v); };
+MAKE.gaslamp = () => { const v = vox(7, 34, 7); box(v, 2, 0, 2, 3, 3, 3, '#30333a'); box(v, 3, 0, 3, 1, 26, 1, '#3d414a'); box(v, 1, 26, 1, 5, 6, 5, '#ffd98a*'); box(v, 0, 32, 0, 7, 2, 7, '#30333a'); return verts(v); };
+MAKE.coalheap = () => { const v = vox(22, 10, 14); for (let j = 0; j < 9; j++) box(v, j, j, j >> 1, 22 - j * 2, 1, 14 - j, (i, y, q) => hx((i * 3 + q * 5 + y) % 7 === 0 ? '#5a565e' : '#29272c')); return verts(v); };
+for (const [q, paint] of ['#b8473a', '#3f6f96', '#d9b45a'].entries()) MAKE['motor' + q] = () => { const v = vox(16, 13, 28); box(v, 1, 3, 1, 14, 4, 26, paint); box(v, 2, 7, 6, 12, 5, 13, '#8fb7c4'); box(v, 2, 12, 6, 12, 1, 13, '#e9e2cf'); for (const z of [3, 20]) for (const x of [0, 14]) box(v, x, 0, z, 2, 5, 5, '#26262a'); for (const x of [2, 11]) box(v, x, 4, 27, 3, 2, 1, '#fff0b8*'); return verts(v); };
+const cityVariant = (x, z) => (x * 3 + z * 7 + (x > 20 ? 1 : 0)) % 3;
+function cityPaved(r) {
+  const o = new Set(); if (!S.R || !RG[r] || prov(r).o !== 'us' || prov(r).town < 2) return o;
+  for (const [, , , [x, z]] of cityPlan(r)) for (let j = -1; j < 5; j++) for (let i = -1; i < 5; i++) if (!terra(r, x + i, z + j)) o.add(at(x + i, z + j));
+  return o;
+}
+const cityKey = r => S.R && RG[r] && prov(r).o === 'us' ? [era(), prov(r).town, cityPlan(r).length].join('.') : '';
+const sunk = new Map();
+function cityHides(X, Z, tall) { const p = G.p, lean = 20; return p.x > X - 36 - (X < 320 ? lean : 0) && p.x < X + 36 + (X > 320 ? lean : 0) && p.z < Z + 26 && p.z > Z - 30 - tall * .8; }
+function drawCity(l, o, dk) {
+  const e = era(), T = T0();
+  cityPlan(l).forEach(([, n, k, [x0, z0]], i) => {
+    const X = x0 * 16 + 32, Z = z0 * 16 + 24, t = cityVariant(x0, z0), side = X < 320 ? 1 : -1; if (!seen(X, Z, 70)) return;
+    const tall = 4 + cityFloors(n, e) * 10 + (e === 3 ? 26 : 16), id = x0 + ':' + z0, low = lerp(sunk.get(id) || 0, cityHides(X, Z, tall) ? Math.max(0, tall - 12) : 0, .14); sunk.set(id, low);
+    add(citySilhouette(k, n, e, t), X, -low, Z); if (k === 'harbor') add('boat', X + 6, 0, Z + 40, .4);
+    if (dk > .2 && i % 2 === 0) o.lights.push([X, 16, Z + 32, 60, WARM.map(q => q * dk * .6)]);
+    if (low < 4 && (k === 'forge' || (e === 2 && k === 'house' && t < 2))) { const sx = k === 'forge' ? X - 18 : X + [8, 12][t], y = 4 + cityFloors(n, e) * 10 + (k === 'forge' ? 32 : 24 + t * 6); for (let q = 0; q < 4; q++) { const u = (T * .3 + q / 4 + i * .13) % 1; add('cube', sx + u * 9, y + u * 30, Z - 12, T + q, (3 + u * 8) * Math.min(1, (1 - u) * 2.5), [0, .1, 0, 0], [.3 + u * .2, .29 + u * .2, .32 + u * .2, 1]); } }
+    if (prov(l).town < 2 || k === 'harbor') return; const px = X + side * (i % 2 ? 24 : -22), pz = Z + 32;
+    if (e === 0) add(i % 3 === 0 ? 'hay' : i % 3 === 1 ? 'cartbox' : 'logs', px, 0, pz, i, .8);
+    else if (i % 2 === 0) { add('gaslamp', X + side * 34, 0, Z + 30); if (dk > .2) o.lights.push([X + side * 34, 28, Z + 32, 80, WARM.map(q => q * dk * .8)]); }
+    else add(e === 1 ? 'cartbox' : e === 2 ? 'coalheap' : 'motor' + (i >> 1) % 3, px, 0, pz, e === 3 ? Math.PI / 2 * side : 0);
+  });
 }
 
 function growCity(r) {
@@ -84,7 +143,7 @@ function cityMoment(r, before, after) {
 }
 function cityGround(r) {
   const n = prov(r).town, e = era(), fields = [], walls = [];
-  for (let z = 34; z <= 34 + n * 5; z += 2) for (const x of [5, 6, 7, 32, 33, 34]) if (!terra(r,x,z) && !ST[at(x,z)]) fields.push(at(x,z));
-  if (n >= 3 || prov(r).fort >= 2) for (const x of [11, 28]) for (let z = 29; z < 32 + n * 5; z++) if (!(z % 7 === 0) && !terra(r,x,z) && !ST[at(x,z)]) walls.push(at(x,z));
+  for (let z = 34; z <= 34 + n * 5; z += 2) for (const x of n > 2 ? [1, 2, 3, 4, 5, 34, 35, 36, 37, 38] : [5, 6, 7, 32, 33, 34]) if (!terra(r,x,z) && !ST[at(x,z)]) fields.push(at(x,z));
+  if (n >= 3 || prov(r).fort >= 2) for (const x of n > 2 ? [7, 32] : [11, 28]) for (let z = 29; z < 32 + n * 5; z++) if (!(z % 7 === 0) && !terra(r,x,z) && !ST[at(x,z)]) walls.push(at(x,z));
   return { fields, walls, pave: prov(r).road || n >= 3, e };
 }

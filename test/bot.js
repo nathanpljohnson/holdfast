@@ -39,6 +39,8 @@ function townWaySuite() {
   wallOffer(); ui.opts[0][1]();
   is('wall suggestion builds each clear tile and preserves road', offer.length > 3 && offer.every(i => B.get(i)?.k === 'wall') && !B.has(at(19,34)) && S.wood === wood - 2 * offer.length);
   is('building shapes differ by district and age', ['market','forge','school','harbor','house'].every(k => MODEL(citySilhouette(k, 2, 0)).length > 0 && citySilhouette(k, 2, 0) !== citySilhouette(k, 2, 3)));
+  { const h = G.p.x, v = G.p.z; G.p.x = 218; G.p.z = 792; const a = cityHides(256, 792, 60); G.p.x = 320; const b = cityHides(256, 792, 60); G.p.x = 256; G.p.z = 830; is('a building only drops when it hides you', a && !b && !cityHides(256, 792, 60)); G.p.x = h; G.p.z = v; }
+  is('every city building draws at every size and age', DK.concat('house').every(k => [0, 1, 2, 3].every(e => [1, 4].every(n => [0, 1, 2].every(t => MODEL(citySilhouette(k, n, e, t)).length > 0)))) && ['cartbox', 'gaslamp', 'coalheap', 'motor0', 'motor1', 'motor2'].every(k => MODEL(k).length > 0));
   LAB = null; ui = null;
 }
 function growthSuite() {
