@@ -159,3 +159,87 @@ function holdPosition(u, sp) {
     if (off < .4 && u.cd <= 0 && !(K.shoot && G.fireOrder)) wind(u);
   }
 }
+
+const squadFit = u => alive(u) && !['bleed', 'kneel', 'down'].includes(u.st);
+const squadManual = u => !u.team && (u.hide || u.held || G.order || !S.autoFight);
+function squadSight(u, q) {
+  const d = hyp(q.x - u.x, q.z - u.z); if (d > 210) return false;
+  for (let i = 24; i < d - 10; i += 24) {
+    const j = tileAt(u.x + (q.x - u.x) * i / d, u.z + (q.z - u.z) * i / d);
+    if (ST[j] === 1 || standing(j) || B.has(j) && shut(j, u.team)) return false;
+  }
+  return true;
+}
+function thinkSquads() {
+  if (!G.land && !G.raid) return;
+  const L = G.squads ||= [];
+  if (G.t % 25 === 1) {
+    for (const team of [0, 1]) {
+      if (!team && !S.autoFight) continue;
+      const loose = G.u.filter(u => !!u.team === !!team && !u.squad && squadFit(u) && !KIND[u.k].boss && !['ram','cat','keg','crawl'].includes(u.k));
+      loose.sort((a, b) => (team ? b.z - a.z : a.z - b.z) || a.x - b.x);
+      while (loose.length) {
+        const n = loose.length === 7 ? 4 : loose.length === 6 ? 6 : 5, members = loose.splice(0,n), q = { team, members, n: members.length, leader: members[0], at: G.t + (rnd(25) | 0) };
+        for (const u of members) u.squad = q;
+        L.push(q);
+      }
+    }
+  }
+  const due = L.filter(q => q.at <= G.t && (q.team || S.autoFight)); if (!due.length) return;
+  const sides = [men(), foes()]; if (up(G.p)) sides[0].push(G.p);
+  const cover = banks();
+  for (const q of due) {
+    q.at = G.t + 20 + (rnd(11) | 0);
+    const M = q.members.filter(squadFit); if (!M.length) { q.at = Infinity; continue; }
+    const lead = q.leader = M.includes(q.leader) ? q.leader : M[0];
+    if (q.team && lead.home && !M.some(u => u.mad)) continue;
+    if (rnd(100) < 5) continue;
+    let target = null, d = 250;
+    for (const t of sides[1 - q.team]) {
+      if (t.hide || t.duel || !squadFit(t)) continue;
+      const r = hyp(lead.x - t.x, lead.z - t.z);
+      if (r < d && M.some(u => squadSight(u, t))) { d = r; target = t; }
+    }
+    if (target && q.n >= 4 && M.length * 2 <= q.n && !q.fell) {
+      q.fell = 1; q.back = G.t + 160;
+    }
+    if (target && rnd(100) < 3) q.back = Math.max(q.back || 0, G.t + 45);
+    if (target) q.engaged = 1;
+    let post = null;
+    if (target && q.back > G.t) {
+      const a = Math.atan2(lead.x - target.x, lead.z - target.z);
+      post = near([clamp(lead.x + Math.sin(a) * 65, 14, W - 14), clamp(lead.z + Math.cos(a) * 65, 14, H - 14)], q.team);
+    } else if (target && M.some(u => u.underFire > G.t)) {
+      let best = 115;
+      for (const b of cover) {
+        const r = hyp(lead.x - b.x, lead.z - b.z) + rnd(10);
+        if (r < best) { best = r; post = [b.x, b.z + (b.z > target.z ? 15 : -15)]; }
+      }
+    }
+    for (const [i, u] of M.entries()) {
+      if (squadManual(u)) continue;
+      u.seenTarget = target;
+      u.squadPost = post ? near([post[0] + (i % 3 - 1) * 15, post[1] + (i > 2 ? 16 : 0)], u.team) : null;
+    }
+  }
+}
+function squadMove(u, sp) {
+  if (!u.squad || squadManual(u)) return false;
+  const q = u.squad, K = KIND[u.k], t = u.seenTarget;
+  u.tgt = t && squadFit(t) ? t : null;
+  if (u.squadPost) {
+    const d = hyp(u.x - u.squadPost[0], u.z - u.squadPost[1]);
+    if (d > 8 && (q.back > G.t || !u.tgt || hyp(u.x - t.x, u.z - t.z) > 48)) { walk(u, ...u.squadPost, sp); return true; }
+    if (q.back > G.t) return true;
+    if (K.shoot && u.tgt && hyp(u.x - t.x, u.z - t.z) < K.r) {
+      if (face(u, t.x, t.z) < .4 && u.cd <= 0) wind(u);
+      return true;
+    }
+  }
+  if (!u.tgt && q.engaged && !G.raid) return true;
+  if (u !== q.leader && squadFit(q.leader) && hyp(u.x - q.leader.x, u.z - q.leader.z) > 55) {
+    const n = walk(u, q.leader.x, q.leader.z, sp * 1.15);
+    if (n > sp * .2) return true;
+  }
+  return false;
+}
