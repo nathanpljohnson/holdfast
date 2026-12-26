@@ -54,12 +54,12 @@ function settleNewcomers(rep) {
   if (!handsOffWelcome() || G.out || G.land || G.raid || G.site || S.run) return;
   let n = 0;
   while (newcomer()) {
-    const [k] = newcomer(); if (!afford(SITE[k][1])) break;
+    const [k] = newcomer(); if (S.R ? !potOK(SITE[k][1]) : !afford(SITE[k][1])) break;
     endSite(); const spots2 = [];
     for (let z = 37; z < TH - 4; z += 2) for (const x of [3,33,9,25,13,28,5,31]) spots2.push([k,x,z]);
     const t = spots2.find(t => siteOK(t) && !inWay(t)); if (!t) break;
     G.site = k; G.aim = heart(t);
-    const before = S.tq; settle(); if (before === S.tq) { endSite(); break; }
+    const before = S.tq; settle(); if (before === S.tq) { endSite(); break; } if (S.R) potPay(SITE[k][1], 1);
     n++;
   }
   if (!n) return;
@@ -129,7 +129,7 @@ function lance(u, q) { const h = q === G.p; if (h ? wep() !== 'spear' || G.p.rid
 function folkTick() {
   const p = G.p; horseTick(); if (!hot() && !G.land && G.t % 20 === 0) { const u = men().find(q => q.m && hyp(q.x - p.x, q.z - p.z) < 24); if (u && u !== G.met) { G.met = u; float(u.m.n, u.x, 44, u.z); } } if (G.gain && !ui && (!G.toast || G.gain[1]-- <= 0)) { const k = G.gain[0]; G.gain = null; toast(`They left a ${WEPS[k].n.toLowerCase()} behind, and now it's yours. The small button on the right switches weapons.`, 400); } if (G.new && --G.new[1] <= 0) G.new = null;
   if (G.burn) { const b = G.burn; if (G.t % 20 === 0) for (const u of foes()) if (hyp(u.x - b.x, u.z - b.z) < b.r) hurt(u, 9, u.x, u.z, { big: 1, kb: 0 }); if (--b.n <= 0) G.burn = null; } if (G.t % 30 === 0) for (const u of men()) { const h = sk(u, 'healer'), b = sk(u, 'builder'); if (h) { for (const q of men()) if (q.hp < q.max && hyp(q.x - u.x, q.z - u.z) < 64) q.hp = Math.min(q.max, q.hp + 1 + h * .6); if (up(p) && p.hp < heroMax() && hyp(p.x - u.x, p.z - u.z) < 64) p.hp = Math.min(heroMax(), p.hp + .5 + h * .3); } if (b && G.raid) for (const [i, w] of B) if (!w.e && w.hp < hpOf(w.k) && hyp(mid(i)[0] - u.x, mid(i)[1] - u.z) < 70) { w.hp = Math.min(hpOf(w.k), w.hp + 3 + b * 2); break; } }
-  if (!G.raid && !G.land && !ui && !(G.rest > 0) && !G.duel && !G.kneel && !S.run && !G.out) { if (!S.paid) { backPay(); if (ui) return; } if (S.mourn && S.mourn.length) return mourn(); if (S.bye) { const n = S.bye; S.bye = 0; return say([`${n} is gone in the morning. The bed is made.`], save); } if (S.angry && !G.toast) { const m = S.men.find(q => q.n === S.angry); S.angry = 0; if (m && m.go) toast(`${m.n} is packing. Talk to them at the fire before the next fight.`, 420); } if (S.raid > 0 && S.nudge !== S.raid && !G.toast && G.t % 60 === 0) { S.nudge = S.raid; const L = [beat() && 'Wren wants to talk to you by the hall.', S.men.some(wants) && 'Somebody at the fire wants to talk to you.', waiting() && 'New people are waiting on the south road.', !S.R && S.won && LK.some(k => (lord(k).out || lord(k).kneel) && !S.outs[k]) && 'You can start a second base now. Look at the war map.'].filter(Boolean); if (L.length) toast(L[0], 330); } }
+  if (!G.raid && !G.land && !ui && !(G.rest > 0) && !G.duel && !G.kneel && !S.run && !G.out) { if (!S.paid) { backPay(); if (ui) return; } if (!S.owed2) { woodBack(); if (ui) return; } if (S.mourn && S.mourn.length) return mourn(); if (S.bye) { const n = S.bye; S.bye = 0; return say([`${n} is gone in the morning. The bed is made.`], save); } if (S.angry && !G.toast) { const m = S.men.find(q => q.n === S.angry); S.angry = 0; if (m && m.go) toast(`${m.n} is packing. Talk to them at the fire before the next fight.`, 420); } if (S.raid > 0 && S.nudge !== S.raid && !G.toast && G.t % 60 === 0) { S.nudge = S.raid; const L = [beat() && 'Wren wants to talk to you by the hall.', S.men.some(wants) && 'Somebody at the fire wants to talk to you.', waiting() && 'New people are waiting on the south road.', !S.R && S.won && LK.some(k => (lord(k).out || lord(k).kneel) && !S.outs[k]) && 'You can start a second base now. Look at the war map.'].filter(Boolean); if (L.length) toast(L[0], 330); } }
 }
 function folkSpot() {
   const p = G.p, near = (q, r) => hyp(p.x - q[0], p.z - q[1]) < r, h = G.horse; if (!up(p) || G.duel) return null; const calm = !hot(); if (p.ride && !calm) return ['Leap', roll]; if (h && !p.ride && !h.flee && near([h.x, h.z], 26) && (G.land || !calm)) return ['Ride', mount]; if (!calm) return null;

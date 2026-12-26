@@ -98,6 +98,12 @@ function townSuite() {
   a.go = { r: near2.at(-1), d: 80 }; openRealm('army', a.cap); look(); tap(/^Send them somewhere else/); look(); tap(new RegExp('^' + RG[r].n)); is('can stay instead', a.at === r && !a.go); a.used = 0; tap(/^Send them to a town/); tap(/home/); k = 0; while (a.at !== 'home' && k++ < 4) newDays(); is('and come home', a.at === 'home' && !cap2(a).at);
   for (const q of mine()) if (q !== 'home') prov(q).o = 'none'; openRealm('army', a.cap); const h = realmHTML(); is('nothing to pick with no towns', !/Send them/.test(h)); ui = null; king(); open2(() => 0);
 }
+function purseSuite() {
+  for (const e of [0, 2]) { labHall(e, { quiet: 99 }); LAB = null; for (const r of LANDS.slice(0, 14)) if (prov(r).o !== 'us' && r !== 'high') seize(r, 'us'); mine().filter(r => r !== 'home').slice(0, 9).forEach((r, i) => { prov(r).gov = S.men[i + 2].n; prov(r).ord = ['grow', 'arm', 'earn'][i % 3]; }); S.R.c.steward = S.men[0].n; S.R.c.marshal = S.men[1].n; Object.assign(S.R.auto, { work: 1, gov: 1, fort: 1 }); S.tq = 2; for (const k of RES) S[k] = 1500; let low = 1500, built = 0, notes = 0; const L = mine().filter(r => r !== 'home'), sum3 = () => L.reduce((n, r) => n + prov(r).town + prov(r).work + prov(r).fort + distN(r), 0), b0 = sum3();
+    for (let i = 0; i < 40; i++) { S.R.q = []; S.R.tr = []; const r = i % 3 === 2 ? null : L[(i * 5) % L.length]; if ((r || 'home') !== (G.out || 'home')) ride(r); for (let k = 0; k < 120; k++) { if (ui) { if (ui.notes && ui.notes.some(t => /^All of that cost/.test(t))) notes++; ui = null; } tick(inp); G.show = G.show.slice(0, 1); } low = Math.min(low, S.wood, S.stone); }
+    is('travelling never eats your savings ' + low, low >= 1500); is('governors still build ' + (sum3() - b0), sum3() > b0); is('and the report says what it cost', notes > 0); }
+  king(); open2(() => 0); rich(); delete S.owed2; S.R.t = 9; S.paid = 1; const w = S.wood; let k = 0; while (!S.owed2 && k++ < 400) tick(inp); is('the wood comes back', S.wood >= w + 1000 && ui && /1000 wood/.test(ui.lines[1])); look(); ui = null; save(); S = stored(); setup(); k = 0; while (k++ < 200) { ui = null; tick(inp); } is('only once', S.wood < w + 1060); king(); open2(() => 0);
+}
 function netSuite() {
   const go2 = n => { king(); open2(() => 0); rich(); S.end = 2; S.paid = 1; S.grow = 2; setup(); startRun(); S.run.n = n; }, night = () => { S.left = 1; T(3); }, step = () => { tick(inp); ui = null; seat().hall = Math.max(seat().hall, 400); G.p.hp = 150; };
   go2(11); setup(); const w0 = world, w1 = () => { w0(); for (let x = 0; x < TW; x++) if (!ST[at(x, 38)]) TREES.set(at(x, 38), { k: 1, hp: 3 }); }; for (let x = 0; x + 4 <= TW; x++) if (!ST[at(x, 38)]) { S.town.push(['house', x, 38]); w0(); x += 3; }
@@ -140,7 +146,7 @@ function growthSuite() {
   }
   LAB = null; ui = null;
   labHall(0); const r = 'salt'; Object.assign(prov(r), { governor: S.men[0].n, gov: S.men[0].n, ord: 'grow', town: 1, d: {} });
-  for (let i = 0; i < 16; i++) { rich(); govern([]); }
+  for (let i = 0; i < 16; i++) { rich(); S.R.pot = Object.fromEntries(RES.map(k => [k, 250])); govern([]); }
   is('the governor grows the city and builds roads and walls', prov(r).town === 4 && prov(r).road && prov(r).fort > 1 && G.show.length >= 3);
 }
 function cityMoveSuite() {
@@ -164,13 +170,13 @@ function cityMoveSuite() {
   LAB = null; ui = null;
 }
 function citySuite() {
-  townWaySuite(); topSuite(); tidySuite(); growthSuite(); growSuite(); chopSuite(); listSuite(); ownSuite(); townSuite(); keepSuite(); netSuite(); stuckSuite(); cityMoveSuite();
+  townWaySuite(); topSuite(); tidySuite(); growthSuite(); growSuite(); chopSuite(); listSuite(); ownSuite(); townSuite(); keepSuite(); purseSuite(); netSuite(); stuckSuite(); cityMoveSuite();
   for (const r of LANDS) { king(); open2(() => 0); rich(); if (prov(r).o !== 'us') seize(r, 'us'); prov(r).town = 4; is('room to build ' + r, plotsAt(r).length >= 2); G.trip = { l: null, out: r, t: 0 }; for (let i = 0; i < 60; i++) tick(inp); is('there ' + r, G.out === r); let g = 0; while (g++ < 40) { const k = DK.find(q => canD(r, q)); if (!k) break; rich(); is('builds ' + k, !!doWork(r, k)); is('nobody is stuck in ' + r, free(G.p.x, G.p.z, 0) && men().every(u => free(u.x, u.z, 0))); } is('city fills up ' + r, distN(r) === Math.min(spotsIn(r), RG[r].t === 'coast' ? 6 : 5) && DK.every(k => dl(r, k) <= 3)); for (const [m, n] of cityPlan(r)) is('model ' + m + n, MODEL(citySilhouette(cityPlan(r).find(q => q[0] === m)[2], n)).length > 0); { prov(r).town = 1; setup(null, 0, r); for (let i = 0; i < 3; i++) { rich(); doWork(r, 'town'); } is('grown houses are solid ' + r, cityPlan(r).every(q => ST[at(...q[3])] === 1)); } is('can still leave ' + r, flow([tileAt(320, 1040)], 0)[tileAt(320, 330)] < 1e8); openRealm('map', r); look(); prov(r).gov = S.men[2].n; prov(r).ord = 'grow'; openRealm('map', r); look(); ui = null; save(); S = stored(); setup(); is('city saved ' + r, distN(r) > 0); }
-  for (const k in ORD) { king(); open2(() => 0); const r = 'hask'; prov(r).gov = S.men[2].n; S.men[2].at = r; prov(r).ord = k; const was = JSON.stringify([prov(r).d, prov(r).town, prov(r).work, prov(r).fort]); for (let i = 0; i < 12; i++) { rich(); S.R.q = []; ui = null; turn(); G.show = []; } is('governor does it ' + k, JSON.stringify([prov(r).d, prov(r).town, prov(r).work, prov(r).fort]) !== was); }
+  for (const k in ORD) { king(); open2(() => 0); const r = 'hask'; prov(r).gov = S.men[2].n; S.men[2].at = r; prov(r).ord = k; const was = JSON.stringify([prov(r).d, prov(r).town, prov(r).work, prov(r).fort]); for (let i = 0; i < 12; i++) { rich(); S.R.pot = Object.fromEntries(RES.map(k => [k, 250])); S.R.q = []; ui = null; turn(); G.show = []; } is('governor does it ' + k, JSON.stringify([prov(r).d, prov(r).town, prov(r).work, prov(r).fort]) !== was); }
   { king(); open2(() => 0); for (const r of ['salt', 'bridge']) seize(r, 'us'); const d = daysTo('salt', 'bridge'); for (const r of ['salt', 'bridge']) prov(r).d = { harbor: 1 }; is('ships are quicker', daysTo('salt', 'bridge') < d); const b0 = beds(); prov('salt').d.quarters = 2; is('more beds', beds() === b0 + 12); const p0 = armyMight({ men: { spear: 9 }, cap: S.men[0].n }, 'vale'); prov('salt').d.forge = 3; is('forges help', armyMight({ men: { spear: 9 }, cap: S.men[0].n }, 'vale') > p0); S.R.c.steward = S.men[3].n; S.R.auto.gov = 1; const rep = []; govern(rep); is('steward sends governors', mine().some(r => prov(r).gov)); }
 }
 function peopleDeskSuite() {
-  labHall(0); rich(); S.tq = 1; S.R.c.steward = S.men[0].n;
+  labHall(0); rich(); S.tq = 1; S.R.c.steward = S.men[0].n; S.R.pot = { wood: 0, stone: 0 }; settleNewcomers([]); is('newcomers never use your savings', S.tq === 1); S.R.pot = Object.fromEntries(RES.map(k => [k, 400]));
   const rep = [], was = S.tq; settleNewcomers(rep);
   is('steward settles newcomers with one report line', S.tq > was && rep.length === 1 && /settled in/.test(rep[0]) && !waiting());
   openRealm('court'); const closed = realmHTML();
