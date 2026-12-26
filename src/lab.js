@@ -20,6 +20,16 @@ const FUN = ['Was it fun?', ['Yes', 'It was okay', 'No']], CLEAR = ['Did you kno
   { id: 'dark', n: 'Explore the map', d: 'Most of it is dark. Go and look.', t: ['You\'ve only seen the land next to yours.', 'Tap Map, then tap a dark part to send explorers. End the season to hear what they found.'], go: () => { labHall(0, { dark: 1, quiet: 9 }); for (const k of ['silver', 'food']) S[k] = 250; }, q: [FUN, CLEAR, ['How should exploring work?', ['Send explorers, like now', 'I want to go myself', 'Both']]] },
   { id: 'heir', n: 'Pass on the hall', d: 'Pick who comes next. See who gets angry.', t: ['You\'ve ruled for a long time, and your children are grown.', 'Tap Map, then People, then Your family. Choose an heir, and let the years go by.'], go: () => { labHall(0, { end: 'free', quiet: 9 }); S.R.fam.kids = [{ n: 'Rowan', age: 40, b: 3 }, { n: 'Tamsin', age: 36, b: -1 }, { n: 'Wilf', age: 32, b: 1 }]; kinFix(); }, q: [FUN, ['Did you care who took over?', ['Yes', 'A bit', 'No']], ['Do you want to keep playing as the same ruler for longer?', ['Yes, much longer', 'This is fine', 'No, new rulers are the fun part']]] }
 ];
+LABS.push({ id: 'growth', n: 'Watch a city grow', d: 'See Saltmouth at four sizes in each age.', t: ['Walk around Saltmouth. Tap City size to see it grow. At city size the next tap shows the next age.'], go: () => { labHall(0, { quiet: 99 }); labCitySize(0, 1); }, q: [FUN] });
+function labCitySize(e, n) {
+  const r = 'salt', before = G.out === r ? prov(r).town : 0;
+  if (e !== era()) labHall(e, { quiet: 99 });
+  const L = prov(r); Object.assign(L, { town: n, fort: n > 2 ? n - 1 : 1, road: n > 1 ? 1 : 0, d: { market: n > 2 ? 2 : 1, ...(n > 1 ? { forge: 1, school: 1 } : {}), ...(n > 2 ? { harbor: 1 } : {}) } });
+  setup(null, 0, r); G.cityView = 1; G.p.x = 320; G.p.z = 675; G.cam = 0;
+  if (before && n > before) cityMoment(r, before, n);
+  else card(CITY[n], AGES[3 + e]);
+}
+function labCityNext() { const n = prov('salt').town; labCitySize(n === 4 ? (era() + 1) % 4 : era(), n === 4 ? 1 : n + 1); }
 const labBy = id => LABS.find(q => q.id === id);
 function labStart(q) { LAB = q.id; titleOn = false; const go = q.go(); G.cam = 0; G.toast = null; G.card = null; say(q.t, go); }
 function labList(msg) {

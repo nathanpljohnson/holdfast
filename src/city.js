@@ -9,17 +9,17 @@ function addD(r, k) { const L = prov(r); recity(r, () => { L.d = L.d || {}; L.d[
 const cityMakes = (r, o) => { for (const k of DK) { const n = dl(r, k); if (n) for (const q in DIST[k][1]) o[q] = (o[q] || 0) + DIST[k][1][q] * n + (k === 'market' && roadAt(r) ? n : 0); } return o; }, forgeUp = () => 1 + Math.min(.18, .03 * allD('forge'));
 const PLOTS = [33, 38, 43, 48, 53, 58].flatMap(z => [[14, z], [22, z]]).concat([33, 38, 43, 48, 53, 58].flatMap(z => [[9, z], [27, z]])), inPlot = ([x, z], f) => { for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) if (f(x + i, z + j)) return true; return false; };
 const plotsAt = r => { const b = new Set(((S.outs[r] || {}).b || []).map(q => q[0])); return PLOTS.filter(p => !inPlot(p, (x, z) => terra(r, x, z) || b.has(at(x, z)))); };
-const cityPlan = r => { const P = plotsAt(r), L = prov(r); return [...Object.keys(L.d || {}).filter(k => dl(r, k)).map(k => ['bld:' + DIST[k][3], dl(r, k), k]), ...Array.from({ length: 2 * L.town - 1 }, () => ['bld:house', 1, 'house'])].slice(0, P.length).map((q, i) => [...q, P[i]]); };
+const cityPlan = r => { const P = plotsAt(r), L = prov(r); return [...Object.keys(L.d || {}).filter(k => dl(r, k)).map(k => ['bld:' + DIST[k][3], dl(r, k), k]), ...Array.from({ length: 2 * L.town - 1 }, (_, i) => ['bld:house', i % 3 === 0 ? Math.max(1, L.town - 1) : 1, 'house'])].slice(0, P.length).map((q, i) => [...q, P[i]]); };
 function cityTiles(r) { if (!S.R || !RG[r]) return; for (const [, , , [x, z]] of cityPlan(r)) for (let i = -1; i < 5; i++) for (let j = -1; j < 4; j++) { TREES.delete(at(clamp(x + i, 0, TW - 1), z + j)); if (i >= 0 && i < 4 && j >= 0 && j < 3) ST[at(x + i, z + j)] = 1; } }
-const cityFolk = r => { if (!S.R || !RG[r]) return; cityPlan(r).slice(0, 7).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); };
+const cityFolk = r => { if (!S.R || !RG[r]) return; cityPlan(r).slice(0, 2 + prov(r).town * 3).forEach(([, , , [x, z]], i) => { const a = [x < 20 ? 296 + i % 3 * 5 : 344 - i % 3 * 5, z * 16 + 58 + i % 2 * 8]; G.work.push({ v: 1, look: 'work' + i % 3, x: a[0], z: a[1], yaw: 0, walk: 0, go: 0, st: 0, n: i * 37, spot: null, at: a }); }); };
 const SPARE3 = () => ({ food: 24 + 2 * eaten(), wood: 45, stone: 40, silver: 14 });
-function doWork(r, k, keep = {}) { const L = prov(r), c = k === 'town' ? L.town < 4 && townCost(r) : k === 'work' ? L.work < 3 && workCost(r) : k === 'fort' ? L.fort < 3 && fortCost(r) : canD(r, k) && distCost(r, k); if (!c || !Object.keys(c).every(q => (S[q] || 0) >= c[q] + (keep[q] || 0))) return ''; spend(c); if (k === 'town') recity(r, () => L.town++); else if (k === 'work' || k === 'fort') L[k]++; else addD(r, k); return k === 'town' ? 'more houses' : k === 'work' ? 'better work' : k === 'fort' ? 'better walls' : DIST[k][0].toLowerCase(); }
+function doWork(r, k, keep = {}) { const L = prov(r), c = k === 'road' ? !L.road && ROADC : k === 'town' ? L.town < 4 && townCost(r) : k === 'work' ? L.work < 3 && workCost(r) : k === 'fort' ? L.fort < 3 && fortCost(r) : canD(r, k) && distCost(r, k); if (!c || !Object.keys(c).every(q => (S[q] || 0) >= c[q] + (keep[q] || 0))) return ''; spend(c); if (k === 'town') growCity(r); else if (k === 'road') L.road = 1; else if (k === 'work' || k === 'fort') L[k]++; else addD(r, k); return k === 'road' ? 'a paved road' : k === 'town' ? 'more houses' : k === 'work' ? 'better work' : k === 'fort' ? 'better walls' : DIST[k][0].toLowerCase(); }
 function govern(rep) {
   if (seatOf('steward') && S.R.auto.gov) for (const r of mine()) if (r !== 'home' && !prov(r).gov) { const m = idle().filter(q => (q.b || 0) >= 0).sort((a, b) => level(b) - level(a))[idle().length > 1 ? 0 : 99]; if (!m) break; prov(r).gov = m.n; prov(r).ord = prov(r).ord || S.R.auto.ord || 'grow'; m.at = r; if (!G.land) G.u = G.u.filter(u => u.m !== m); rep.push(`${S.R.c.steward} sent ${m.n} to run ${RG[r].n}.`); }
-  const did2 = [], short = income().food < eaten() * 1.3; for (const r of mine()) { const L = prov(r); if (!L.gov || !L.ord) continue; const L2 = [...ORD[L.ord][2]].sort((a, b) => lvOf(r, a) - lvOf(r, b)); if (short) L2.unshift('granary'); for (const k of L2) { const t = doWork(r, k, SPARE3()); if (t) { did2.push([L.gov, r, t]); break; } } }
+  const did2 = [], short = income().food < eaten() * 1.3; for (const r of mine()) { const L = prov(r); if (!L.gov || !L.ord) continue; const L2 = [...new Set([...ORD[L.ord][2], ...(L.town >= 2 ? ['road'] : []), ...(L.town >= 3 ? ['fort'] : [])])].sort((a, b) => lvOf(r, a) - lvOf(r, b)); if (short) L2.unshift('granary'); for (const k of L2) { const t = doWork(r, k, SPARE3()); if (t) { did2.push([L.gov, r, t]); break; } } }
   if (did2.length > 2) rep.push(`Your governors built ${did2.length} things: ${did2.slice(0, 3).map(d => `${d[2]} at ${RG[d[1]].n}`).join(', ')}${did2.length > 3 ? ' and more' : ''}.`); else for (const [n, r, t] of did2) rep.push(`${n} built ${t} at ${RG[r].n}.`);
 }
-const lvOf = (r, k) => ['town', 'work', 'fort'].includes(k) ? prov(r)[k] - (k === 'town' ? 0 : 1) : dl(r, k);
+const lvOf = (r, k) => k === 'road' ? Number(!!prov(r).road) : ['town', 'work', 'fort'].includes(k) ? prov(r)[k] - (k === 'town' ? 0 : 1) : dl(r, k);
 function cityRows(b, r, mk, u) {
   const L = prov(r), H = [line(CITY[L.town], DK.filter(k => dl(r, k)).map(k => DIST[k][0] + (dl(r, k) > 1 ? ' ' + dl(r, k) : '')).join(', ') || 'Nothing built yet')], can = c => !afford(c), orders = () => { if (u.pick !== 'ord') return H.push(b(L.ord ? 'Change the orders' : `Give ${L.gov} orders`, () => again({ pick: 'ord' }), { sub: 'They build things by themselves.' })); for (const k in ORD) if (k !== L.ord) H.push(b(`Tell ${L.gov} to: ${ORD[k][0].toLowerCase()}`, () => { L.ord = k; again({ pick: null }); }, { sub: `${ORD[k][1]} They'll build it themselves.` })); };
   if (L.gov && L.ord) { H.push(line(`${L.gov}'s orders`, ORD[L.ord][0])); orders(); if (u.pick === 'ord') H.push(b('I\'ll build it myself', () => { L.ord = null; again({ pick: null }); })); return H; }
@@ -61,4 +61,22 @@ function citySilhouette(k, n, e = era()) {
     return verts(v, { at: [30,0,22] });
   };
   return key;
+}
+
+function growCity(r) {
+  const before = prov(r).town;
+  recity(r, () => prov(r).town++);
+  G.show.push(() => cityMoment(r, before, before + 1));
+}
+const citySkyline = n => Array.from({ length: n * 2 - 1 }, (_, i) => 4 + n + (i % 3 === 0 ? n * 3 : i % 3 * 2));
+function cityMoment(r, before, after) {
+  ui = { k: 'citymoment', title: `${RG[r].n} has grown`, text: `${CITY[before]} to ${CITY[after]}.`, before, after, opts: [
+    ['See it on the map', () => openRealm('map', r)], ['Go on', () => { ui = null; }]
+  ] };
+}
+function cityGround(r) {
+  const n = prov(r).town, e = era(), fields = [], walls = [];
+  for (let z = 34; z <= 34 + n * 5; z += 2) for (const x of [5, 6, 7, 32, 33, 34]) if (!terra(r,x,z) && !ST[at(x,z)]) fields.push(at(x,z));
+  if (n >= 3 || prov(r).fort >= 2) for (const x of [11, 28]) for (let z = 29; z < 32 + n * 5; z++) if (!(z % 7 === 0) && !terra(r,x,z) && !ST[at(x,z)]) walls.push(at(x,z));
+  return { fields, walls, pave: prov(r).road || n >= 3, e };
 }

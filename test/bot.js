@@ -40,9 +40,26 @@ function townWaySuite() {
   is('building shapes differ by district and age', ['market','forge','school','harbor','house'].every(k => MODEL(citySilhouette(k, 2, 0)).length > 0 && citySilhouette(k, 2, 0) !== citySilhouette(k, 2, 3)));
   LAB = null; ui = null;
 }
+function growthSuite() {
+  LAB = 'growth'; labCitySize(0, 1);
+  for (let e = 0; e < 4; e++) {
+    let prior = null;
+    for (let n = 1; n <= 4; n++) {
+      if (e || n > 1) labCityNext();
+      const r = 'salt', current = [cityPlan(r).length, cityGround(r).fields.length, G.work.length, citySkyline(n).length];
+      is('growth preview shows size and age ' + e + n, era() === e && prov(r).town === n && G.out === r && (!prior || current.every((v,i) => v > prior[i])));
+      prior = current;
+      if (n > 1) is('before and after displayed ' + e + n, ui?.before === n - 1 && ui?.after === n);
+    }
+  }
+  LAB = null; ui = null;
+  labHall(0); const r = 'salt'; Object.assign(prov(r), { governor: S.men[0].n, gov: S.men[0].n, ord: 'grow', town: 1, d: {} });
+  for (let i = 0; i < 16; i++) { rich(); govern([]); }
+  is('the governor grows the city and builds roads and walls', prov(r).town === 4 && prov(r).road && prov(r).fort > 1 && G.show.length >= 3);
+}
 function citySuite() {
-  townWaySuite();
-  for (const r of LANDS) { king(); open2(() => 0); rich(); if (prov(r).o !== 'us') seize(r, 'us'); prov(r).town = 4; is('room to build ' + r, plotsAt(r).length >= 2); G.trip = { l: null, out: r, t: 0 }; for (let i = 0; i < 60; i++) tick(inp); is('there ' + r, G.out === r); let g = 0; while (g++ < 40) { const k = DK.find(q => canD(r, q)); if (!k) break; rich(); is('builds ' + k, !!doWork(r, k)); is('nobody is stuck in ' + r, free(G.p.x, G.p.z, 0) && men().every(u => free(u.x, u.z, 0))); } is('city fills up ' + r, distN(r) === Math.min(spotsIn(r), RG[r].t === 'coast' ? 6 : 5) && DK.every(k => dl(r, k) <= 3)); for (const [m, n] of cityPlan(r)) is('model ' + m + n, MODEL(m + (n > 1 ? ':' + n : '')).length > 0); { prov(r).town = 1; setup(null, 0, r); for (let i = 0; i < 3; i++) { rich(); doWork(r, 'town'); } is('grown houses are solid ' + r, cityPlan(r).every(q => ST[at(...q[3])] === 1)); } is('can still leave ' + r, flow([tileAt(320, 1040)], 0)[tileAt(320, 330)] < 1e8); openRealm('map', r); look(); prov(r).gov = S.men[2].n; prov(r).ord = 'grow'; openRealm('map', r); look(); ui = null; save(); S = stored(); setup(); is('city saved ' + r, distN(r) > 0); }
+  townWaySuite(); growthSuite();
+  for (const r of LANDS) { king(); open2(() => 0); rich(); if (prov(r).o !== 'us') seize(r, 'us'); prov(r).town = 4; is('room to build ' + r, plotsAt(r).length >= 2); G.trip = { l: null, out: r, t: 0 }; for (let i = 0; i < 60; i++) tick(inp); is('there ' + r, G.out === r); let g = 0; while (g++ < 40) { const k = DK.find(q => canD(r, q)); if (!k) break; rich(); is('builds ' + k, !!doWork(r, k)); is('nobody is stuck in ' + r, free(G.p.x, G.p.z, 0) && men().every(u => free(u.x, u.z, 0))); } is('city fills up ' + r, distN(r) === Math.min(spotsIn(r), RG[r].t === 'coast' ? 6 : 5) && DK.every(k => dl(r, k) <= 3)); for (const [m, n] of cityPlan(r)) is('model ' + m + n, MODEL(citySilhouette(cityPlan(r).find(q => q[0] === m)[2], n)).length > 0); { prov(r).town = 1; setup(null, 0, r); for (let i = 0; i < 3; i++) { rich(); doWork(r, 'town'); } is('grown houses are solid ' + r, cityPlan(r).every(q => ST[at(...q[3])] === 1)); } is('can still leave ' + r, flow([tileAt(320, 1040)], 0)[tileAt(320, 330)] < 1e8); openRealm('map', r); look(); prov(r).gov = S.men[2].n; prov(r).ord = 'grow'; openRealm('map', r); look(); ui = null; save(); S = stored(); setup(); is('city saved ' + r, distN(r) > 0); }
   for (const k in ORD) { king(); open2(() => 0); const r = 'hask'; prov(r).gov = S.men[2].n; S.men[2].at = r; prov(r).ord = k; const was = JSON.stringify([prov(r).d, prov(r).town, prov(r).work, prov(r).fort]); for (let i = 0; i < 12; i++) { rich(); S.R.q = []; ui = null; turn(); G.show = []; } is('governor does it ' + k, JSON.stringify([prov(r).d, prov(r).town, prov(r).work, prov(r).fort]) !== was); }
   { king(); open2(() => 0); for (const r of ['salt', 'bridge']) seize(r, 'us'); const d = daysTo('salt', 'bridge'); for (const r of ['salt', 'bridge']) prov(r).d = { harbor: 1 }; is('ships are quicker', daysTo('salt', 'bridge') < d); const b0 = beds(); prov('salt').d.quarters = 2; is('more beds', beds() === b0 + 12); const p0 = armyMight({ men: { spear: 9 }, cap: S.men[0].n }, 'vale'); prov('salt').d.forge = 3; is('forges help', armyMight({ men: { spear: 9 }, cap: S.men[0].n }, 'vale') > p0); S.R.c.steward = S.men[3].n; S.R.auto.gov = 1; const rep = []; govern(rep); is('steward sends governors', mine().some(r => prov(r).gov)); }
 }
