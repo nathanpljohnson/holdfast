@@ -35,7 +35,7 @@ DECK.push(
 );
 
 const CITY_SHAPES = {
-  house: [30, 21, 23, '#bb8a62', '#813e37'], market: [54, 13, 36, '#ba945e', '#963d4a'], forge: [42, 16, 29, '#79727b', '#504758'], school: [44, 25, 31, '#c0aa91', '#46647e'],
+  hall: [56, 22, 36, '#bea278', '#56475a'], house: [30, 21, 23, '#bb8a62', '#813e37'], market: [54, 13, 36, '#ba945e', '#963d4a'], forge: [42, 16, 29, '#79727b', '#504758'], school: [44, 25, 31, '#c0aa91', '#46647e'],
   harbor: [50, 16, 28, '#8b6c57', '#426964'], granary: [37, 23, 30, '#bd9657', '#92643c'], quarters: [50, 20, 28, '#998b73', '#4d6082']
 };
 function citySilhouette(k, n, e = era()) {
@@ -46,7 +46,15 @@ function citySilhouette(k, n, e = era()) {
     box(v, x, 0, z, w, h, d, (i,j) => hx(j < 3 || j % 9 === 0 ? rim : wall));
     for (let f = 7; f < h - 2; f += 10) for (let i = 6; i < w - 3; i += 10) box(v, x + i, f, z + d - 1, 4, 4, 2, '#30424f');
     box(v, 27, 0, z + d - 1, 6, 9, 2, '#483631');
-    if (k === 'market') {
+    if (k === 'hall') {
+      for (const a of [x,x + w - 10]) {
+        box(v, a, h, z, 10, 8 + e * 2, d, rim);
+        for (let i = 2; i < d; i += 6) box(v, a, h + 8 + e * 2, z + i, 10, 3, 3, roof);
+      }
+      box(v, 18, h, 10, 24, 10, 24, wall);
+      box(v, 16, h + 10, 8, 28, 4, 28, e > 1 ? '#495963' : roof);
+      box(v, 24, 0, z + d, 12, 11, 2, '#493628');
+    } else if (k === 'market') {
       for (let i = 0; i < w; i += 5) box(v, x + i, h - 2, z + d - 2, Math.min(5,w - i), 3, 10, i % 10 ? '#f3d19d' : roof);
     } else if (k === 'forge') {
       box(v, x + w - 11, h, z + 7, 10, 20, 9, rim); box(v, x + w - 12, h + 19, z + 6, 12, 3, 11, roof);

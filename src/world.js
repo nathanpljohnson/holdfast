@@ -70,6 +70,7 @@ function chiefMove(u, q, d) {
   u.sp = (u.sp === undefined ? 100 : u.sp) - 1; if (u.phase !== 2 && u.hp < u.max * .5) { u.phase = 2; u.sp = 30; sfx('charge'); G.shake = 8; shout(u); } if (u.sp > 0) return false; const T = u.ts, k = T[(u.pi = (u.pi || 0) + 1) % T.length], hot2 = u.phase === 2, a = Math.atan2(q.x - u.x, q.z - u.z), rest = n => { u.sp = Math.round((hot2 ? .68 : 1) * n * hd().cd ** .4); u.st = 'rec'; u.n = 34; u.throw = 26; };
   if (k === 'charge') { u.st = 'aim'; u.n = hot2 ? 34 : 44; u.sp = hot2 && !u.again ? 74 : 170; u.again = hot2 && !u.again; if (hot2 && u.again) u.pi--; sfx('charge'); hint('chief', 'Roll out of the red path. When they stop to catch their breath, hit them.'); return true; }
   if (k === 'volley') { volley(u, q, hot2); rest(180); return true; }
+  if (k === 'rain' && militaryAge(G.war?.h || G.by)) { volley(u, q, hot2); rest(180); return true; }
   if (k === 'rain') { for (let i = 0; i < (hot2 ? 11 : 7); i++) drop(q.x + (i ? rnd(120) - 60 : 0), q.z + (i ? rnd(120) - 60 : 0), 19, 52 + i * 8, 12, { rain: 1 }); sfx('tell'); rest(190); return true; }
   if (k === 'slam') { for (const [r, n, t] of hot2 ? [[34, 7, 44], [70, 12, 74], [106, 17, 104]] : [[36, 8, 48], [76, 13, 84]]) for (let i = 0; i < n; i++) drop(u.x + Math.sin(i / n * 6.283) * r, u.z + Math.cos(i / n * 6.283) * r, 17, t, 16); sfx('charge'); rest(210); hint('rings', 'The ring spreads outward. Step in close after it passes, or roll through it.'); return true; }
   if (k === 'line') { for (const s of hot2 ? [-.42, 0, .42] : [0]) for (let i = 1; i < 9; i++) drop(u.x + Math.sin(a + s) * i * 24, u.z + Math.cos(a + s) * i * 24, 16, 38 + i * 6, 18); face(u, q.x, q.z, 9); sfx('charge'); rest(150); return true; }
@@ -103,8 +104,13 @@ function seasonTick() {
   const R = S.R; showOn(); if (ui) return; if (R.fight && prov(R.fight.r).o !== 'us') R.fight = null; if (R.fight) { if (G.out ? R.fight.r !== G.out : R.fight.r !== 'home') { G.trip = { l: null, out: R.fight.r === 'home' ? null : R.fight.r, t: 0 }; return; } if (--R.prep <= 0) startRaid(); return; }
   if (G.build || G.site || G.plan || G.show.length || G.rest > 0) return; if (--S.left === 1200) toast('The season is almost over.', 160); if (S.left % 100 === 0) passDays(1); if (S.left <= 0) turn();
 }
-const PREP = 1300;
-function fightAt(f) { ui = null; S.R.fight = { ...f, big: f.g > 26 }; S.R.raid = COMP(f.h, f.g); S.R.ho = f.h; S.R.cmd = f.cm; S.R.prep = PREP; S.plan = null; const out = f.r === 'home' ? null : f.r; if ((G.out || null) !== out || G.land) G.trip = { l: null, out, t: 0 }; else save(); toast(f.r === 'home' ? `You have ${PREP / 60 | 0} seconds. Fix your walls${S.R.fight.big ? ', or set a trap at the war map' : ''}.` : `They're ${PREP / 60 | 0} seconds out.`, 300); }
+const PREP = 1300, HOME_PREP = 9000;
+const prepFor = f => f.r === 'home' && f.g > 26 ? HOME_PREP : PREP;
+function readyDefense() {
+  if (!S.R?.fight || G.raid || G.trip || ui || S.R.fight.r !== (G.out || 'home')) return false;
+  S.R.prep = 1; return true;
+}
+function fightAt(f) { ui = null; S.R.fight = { ...f, big: f.g > 26 }; S.R.raid = COMP(f.h, f.g); S.R.ho = f.h; S.R.cmd = f.cm; S.R.prep = prepFor(f); S.plan = null; const out = f.r === 'home' ? null : f.r; if ((G.out || null) !== out || G.land) G.trip = { l: null, out, t: 0 }; else save(); toast(f.r === 'home' ? `You have ${S.R.prep / 60 | 0} seconds. Fix your walls${S.R.fight.big ? ', or set a trap at the war map' : ''}.` : `They're ${PREP / 60 | 0} seconds out.`, 300); }
 function garrison() { if (!S.R && !heads(S.bar)) return; const r = G.out || 'home', o = {}; for (const k of TK) { const n = (r === 'home' ? S.bar[k] || 0 : 0) + (S.R ? S.R.a.filter(a => a.at === r).reduce((q, a) => q + (a.men[k] || 0), 0) : 0); if (n) o[k] = n; } if (S.R && r !== 'home') o.spear = (o.spear || 0) + Math.round(prov(r).g / 2); G.gar = { L: bodies(o, 10, rally()[0], rally()[1] + 26), o }; }
 function garrisonLoss() { if (!G.gar) return; const r = G.out || 'home', P = [r === 'home' && S.bar, ...(S.R ? S.R.a.filter(a => a.at === r).map(a => a.men) : [])].filter(Boolean); let n = 0; for (const o of P) n += toll(o, G.gar.L); G.gar = null; return n; }
 function endWar(won) { if (won) did('held');

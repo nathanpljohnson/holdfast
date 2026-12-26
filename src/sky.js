@@ -10,11 +10,23 @@ function skyFix() {
 }
 const skyOff = () => { for (const L of [RK, LANDS]) for (const r of OK2) { const i = L.indexOf(r); if (i >= 0) L.splice(i, 1); } for (const r of ['salt', 'pier']) LAY.touch[r].delete('gull'); };
 const canBomb = () => flight() && knows('bombs') && LV('airfield') > 0, runsLeft = () => !canBomb() || !(G.land || G.raid) ? 0 : Math.max(0, Math.min(LV('airfield') + 1 - (G.runs || 0), Math.floor((S.oil || 0) / 3)));
-function addPlane(x, z, ours) { const d = ours ? -1 : 1, v = ours ? 7 : 5, from = z - d * 430; (G.air = G.air || []).push({ x, z: from, d, v, ours, hp: 90, to: z }); sfx('engine'); for (let i = 0; i < 5; i++) { const at2 = z + d * (i * 36 - 60); drop(x + (i % 2 ? 9 : -9), at2, 26, Math.round((at2 - from) * d / v) + 14, ours ? 70 : 24, ours ? { ours: 1, ball: 1 } : { ball: 1, bd: 22, hd: 5 }); } }
-function callRun(x, z) { if (!runsLeft()) return toast('No planes left for this fight.'); G.runs = (G.runs || 0) + 1; S.oil -= 3; addPlane(clamp(x, 40, W - 40), z, 1); G.mark = { x, z, n: 120, u: null }; toast('Here they come!', 90); return 1; }
+const runStrip = (x,z,d = -1) => Array.from({length:5}, (_, i) => [x + (i % 2 ? 9 : -9), z + d * (i * 36 - 60)]);
+function suggestRun() {
+  const L = foes().filter(u => !u.duel && u.st !== 'kneel');
+  let best = null, count = -1;
+  for (const u of L) {
+    const x = clamp(u.x, 40, W - 40), z = clamp(u.z + 12, 80, H - 70);
+    const score = L.reduce((n, q) => n + (Math.abs(q.x - x) < 34 && q.z > z - 104 && q.z < z + 76 ? 1 : 0), 0);
+    if (score > count) { best = [x,z]; count = score; }
+  }
+  return best || [clamp(G.p.x,40,W-40),clamp(G.p.z-90,80,H-70)];
+}
+function previewRun(x,z) { return G.airAim = [clamp(x,40,W-40),clamp(z,80,H-70)]; }
+function addPlane(x, z, ours) { const d = ours ? -1 : 1, v = ours ? 7 : 5, from = z - d * 430; (G.air = G.air || []).push({ x, z: from, d, v, ours, hp: 90, to: z }); sfx('engine'); for (const [X, at2] of runStrip(x,z,d)) { drop(X, at2, 26, Math.round((at2 - from) * d / v) + 14, ours ? 70 : 24, ours ? { ours: 1, ball: 1 } : { ball: 1, bd: 22, hd: 5 }); } }
+function callRun(x, z) { if (!runsLeft()) return toast('No planes left for this fight.'); G.airAim = null; G.runs = (G.runs || 0) + 1; S.oil -= 3; addPlane(clamp(x, 40, W - 40), z, 1); G.mark = { x, z, n: 120, u: null }; toast('Here they come!', 90); return 1; }
 function planeHit(u, s) { for (const p of G.air || []) if (!p.ours && !p.out && hyp(p.x - u.x, p.z - u.z) < 210) { if (u !== G.p && !(knows('skygun') && rnd(1) < .4)) return; p.hp -= u === G.p ? Math.max(18, s.dmg) : 12; p.flash = 6; if (p.hp <= 0) { p.out = 1; did('plane'); drop(p.x, p.z + p.d * 60, 44, 34, 80, { ours: 1, ball: 1 }); sfx('boom'); toast('You got it! Mind your head!', 140); } return; } }
 function airTick() {
-  if (!flight() || !(G.land || G.raid)) { G.air = null; G.runs = 0; return; } const n = foes().length; if (G.airAt === undefined || G.airAt < G.t - 60) G.airAt = G.t + 620 + rnd(300) | 0; if (G.t >= G.airAt) { G.airAt = G.t + 950 + rnd(500) | 0; if (n > 6 && up(G.p)) { addPlane(clamp(G.p.x, 40, W - 40), G.p.z, 0); hint('plane', 'A plane! The bombs fall in a line, so run sideways. Fire a gun while it\'s close and you can bring it down.'); } }
+  if (!flight() || !(G.land || G.raid)) { G.air = null; G.runs = 0; return; } const n = foes().length; if (G.airAt === undefined || G.airAt < G.t - 60) G.airAt = G.t + 620 + rnd(300) | 0; if (G.t >= G.airAt) { G.airAt = G.t + (['planes','siege'].includes(LAB) ? 720 : 950) + rnd(500) | 0; if (n > 6 && up(G.p)) { addPlane(clamp(G.p.x, 40, W - 40), G.p.z, 0); hint('plane', 'A plane! The bombs fall in a line, so run sideways. Fire a gun while it\'s close and you can bring it down.'); } }
   for (const p of G.air || []) { p.z += p.d * p.v; if (p.flash > 0) p.flash--; if (p.out) p.out++; if (p.ours && G.land && !p.hit && p.z < p.to) { p.hit = 1; for (const [i, w] of [...B]) { const [x, z] = mid(i); if (w.e && Math.abs(x - p.x) < 40 && Math.abs(z - p.to) < 110) hitBuild(i, 130); } } } if (G.air) G.air = G.air.filter(p => p.z > -260 && p.z < TH * 16 + 460 && !(p.out > 34));
 }
 function drawAir() { for (const p of G.air || []) { const y = p.out ? Math.max(4, 74 - p.out * 2.1) : 74 + Math.sin(frames * .07) * 2; if (!seen(p.x, p.z, 150)) continue; addM('plane', X4.of(X4.t(p.x, y, p.z), X4.y(p.d > 0 ? 0 : Math.PI), X4.x(p.out ? .5 : 0)), NOFX, p.flash > 3 ? [1, 1, 1, .6] : p.ours ? [.25, .4, .75, .4] : NOTINT); cube(p.x, 3, p.z, 46, .6, 9, [.12, .1, .14], 0, 0); cube(p.x, 3, p.z, 8, .6, 38, [.12, .1, .14], 0, 0); if (p.out && frames % 2) (G.puffs = G.puffs || []).push([p.x, y, p.z, 0, 0, 1]); } }

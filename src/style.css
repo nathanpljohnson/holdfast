@@ -43,4 +43,6 @@ button{font:inherit;font-weight:700;color:#fff8e6;touch-action:manipulation}img{
 .townplan{position:relative;height:clamp(160px,31vh,280px);border:2px solid #a78664;border-radius:8px;margin:6px 0 12px;background:linear-gradient(90deg,#a9ac79 44%,#c9af8a 44% 56%,#a9ac79 56%)}.townplan button{position:absolute;left:var(--x);top:var(--y);transform:translate(-50%,-50%);width:44px;height:44px;border-radius:50%;background:#3f5932;color:white;font-weight:bold}.townplan button:focus-visible{z-index:1;outline:3px solid #fff4d7}
 
 #hud #citysize{top:209px}.growth{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0;color:#483324;text-align:center}.growth>div{background:#e6cfa6;border-radius:8px;padding:8px}.skyline{display:flex;align-items:end;justify-content:center;gap:2px;height:40px;margin:0 auto 5px;border-bottom:3px solid #7c6046}.skyline i{width:10px;background:#8a5b43;border-top:4px solid #533c33}
-.menu .townplan button{width:44px;min-height:44px;height:44px;padding:0;text-align:center;border:2px solid #f9eacf}
+#o .townplan button{width:44px;border-radius:50%;background:#3f5932;min-height:44px;height:44px;padding:0;text-align:center;border:2px solid #f9eacf}
+
+#hud #readyfight,#hud #handoff{top:52px;background:#465a35ed}#hud:has(#readyfight:not([hidden])) [data-b=map]{right:92px}

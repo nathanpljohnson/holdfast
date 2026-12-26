@@ -57,7 +57,22 @@ function newEra() {
   if (e === 3) { R.came4 = R.t; L = [R.railOut > R.t ? 'The trains aren\'t running. The engineers have nothing to do, and that\'s never safe.' : 'The trains go everywhere now. The engineers are bored, and that\'s never safe.', 'Then the engineers\' children start jumping off barns with wings tied to their arms.', 'Most of them land in hay. One of them doesn\'t land for quite a while.']; }
   spreadArms(e); eraFix(); return L;
 }
-function eraTurn() { if (!ripe()) return; const L = newEra(), e = era(); G.show.push(() => { sfx('level'); card(`The age of ${AGES[3 + e].toLowerCase()}`, 'You learned your way here'); say(L, save); }); }
+function eraTurn() { if (!ripe()) return; const L = newEra(), e = era(); G.show.push(() => ageMoment(e, L)); }
+function ageMoment(e, lines) {
+  G.ageTour = 1; sfx('level'); const force = AGE_ARMS[e];
+  for (const u of G.u) if (u.m && !u.team) {
+    const k = armsFor(u.m.k, e, 0), health = u.hp / u.max;
+    u.k = k; u.look = faceOf({ ...u.m, k }); u.max = hpFor(u.m, KIND[k]); u.hp = Math.round(u.max * health);
+  }
+  ui = { k: 'menu', title: `The age of ${AGES[3 + e].toLowerCase()}`, text: 'The hall and its army have entered a new age.', rows: [
+    ['Your army', e === 1 ? 'Muskets and cannon' : e === 2 ? 'Rifles and field guns' : 'Rifles and crawlers'],
+    ['Your forts', force.wall === 'earth' ? 'Earth banks' : force.wall === 'brick' ? 'Brick gun posts' : 'Concrete gun posts'],
+    ['Other houses', 'Catch up within six seasons']
+  ], opts: [
+    ['See the realm map', () => { G.ageTour = 0; G.show.unshift(() => say(lines, save)); openRealm('map'); }],
+    ['Go on', () => { G.ageTour = 0; say(lines, save); }]
+  ] };
+}
 const friendly2 = h => !held2(h).length || ['ally', 'vassal'].includes(house(h).st), taleDone = () => { const c = S.R.ch, e = era(); return e === 0 || (e === 1 ? !!c.guns4 && friendly2('sea') : e === 2 ? !!c.time4 && (c.halt !== 'win' || friendly2('rail')) : !!c.skyend); }, storyDone = () => !!S.R.end && taleDone(), waitOld = () => !ageSettled() && S.R.t - S.R.old.t < 18;
 const nextAge = () => { const e = era(); if (e >= BUILT) return ''; const n = 3 - ideas(3 + e), B2 = AGES[4 + e].toLowerCase(), L = [...(n > 0 ? [`learn ${n} more idea${n > 1 ? 's' : ''} under ${AGES[3 + e]}`] : []), ...(WORKS[e][0]() ? [] : [WORKS[e][1]()])]; return L.length ? `To start the age of ${B2}, ${L.join(' and ')}.` : ageSettled() ? `The age of ${B2} starts when this season ends.` : `You're ready for the age of ${B2}. Finish this age's story first. Wren can tell you what's next.`; };
 function eraGoal() {

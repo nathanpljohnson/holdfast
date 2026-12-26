@@ -36,7 +36,7 @@ function engineer(i, b) {
 }
 const KEEP = { wood: 30, stone: 45 }, seat = () => G && G.out ? S.outs[G.out] : S, hallMax = () => G && G.out ? 400 : S.keep ? 900 : 500, BAT = [[-44, 26], [44, 26]];
 function buildKeep() { if (!afford(KEEP)) return toast(`You need ${cost(KEEP)}.`); spend(KEEP); S.keep = 1; S.hall = hallMax(); G.build = 0; sfx('boom'); sfx('level'); G.shake = 12; for (const [x, z] of BAT) bits(HALL.x + x, 30, HALL.z + z, 26, ['#9297a6', '#a8adb9', '#d8ccb8'], 3); card('The stone keep', 'Your hall is almost twice as hard to break'); save(); }
-function keepTick() { if (!S.keep || G.out || G.land) return; G.bat = G.bat || [0, 30]; BAT.forEach(([a, c], k) => { if (--G.bat[k] > 0) return; const x = HALL.x + a, z = HALL.z + c; let q = null, bd = 190; for (const u of foes()) { const d = hyp(u.x - x, u.z - z); if (d < bd && !u.duel) { bd = d; q = u; } } G.bat[k] = q ? 60 : 12; if (q) shoot({ x, z, team: 0, dmg: 11 }, q.x, q.z, 60); }); }
+function keepTick() { if (!S.keep || G.out || G.land) return; G.bat = G.bat || [0, 30]; BAT.forEach(([a, c], k) => { if (--G.bat[k] > 0) return; const x = HALL.x + a, z = HALL.z + c; let q = null, bd = 190; for (const u of foes()) { const d = hyp(u.x - x, u.z - z); if (d < bd && !u.duel) { bd = d; q = u; } } G.bat[k] = q ? 60 : 12; if (q) shoot({ x, z, team: 0, dmg: 11, k: era() ? 'postgun' : '' }, q.x, q.z, 60); }); }
 
 const COUNTER = { climber: ['wooden walls', 'They\'re bringing climbers. Oil pots and drawbridges stop those.'], torch: ['all that wood', 'They\'re bringing fire. Dig a moat beside your walls, or build in stone.'], pav: ['your archers', 'They\'re bringing big shields. Oil and catapults break those.'], keg: ['your gates', 'They\'re bringing powder. Shoot the runners early, or let a moat soak them.'] };
 function theme(n) {
@@ -178,8 +178,8 @@ function thinkSquads() {
       if (!team && !S.autoFight) continue;
       const loose = G.u.filter(u => !!u.team === !!team && !u.squad && squadFit(u) && !KIND[u.k].boss && !['ram','cat','keg','crawl'].includes(u.k));
       loose.sort((a, b) => (team ? b.z - a.z : a.z - b.z) || a.x - b.x);
-      while (loose.length) {
-        const n = loose.length === 7 ? 4 : loose.length === 6 ? 6 : 5, members = loose.splice(0,n), q = { team, members, n: members.length, leader: members[0], at: G.t + (rnd(25) | 0) };
+      while (loose.length >= 4) {
+        const n = loose.length === 7 ? 4 : Math.ceil(loose.length / Math.ceil(loose.length / 6)), members = loose.splice(0,n), q = { team, members, n: members.length, leader: members[0], at: G.t + (rnd(25) | 0) };
         for (const u of members) u.squad = q;
         L.push(q);
       }

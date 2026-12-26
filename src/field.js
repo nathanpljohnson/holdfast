@@ -17,8 +17,16 @@ function handOdds() {
   const f = S.R.fight, all = sum(S.R.raid || { a: 1 }), left = foes().filter(u => u.raid).length + G.wave.length; return 1 - chance(f.g * Math.min(1, left / Math.max(1, all)), holdMight(f.r) * (.4 + .6 * clamp(seat().hall / hallMax(), 0, 1)));
 }
 const handTo = () => { if (!S.R || G.kneel > 0) return ''; if (G.war && !G.war.over && G.land) { const a = S.R.a[G.war.a]; return a && (G.war.big || seatOf('marshal')) ? a.cap : ''; } if (G.raid && S.R.fight && (S.R.fight.big || seatOf('marshal'))) return S.R.c.marshal || prov(S.R.fight.r).gov || (S.men[0] || {}).n || ''; return ''; };
+function handPrompt() {
+  const n = handTo(); if (!n || ui) return;
+  ui = { k: 'menu', title: 'Hand over the battle', text: `${n} has a ${pct(handOdds())} chance to win from here.`, opts: [[`Let ${n} finish`, handOver], ['Keep fighting', () => { ui = null; }]] };
+}
 function handOver() {
-  const p = handOdds(), won = rnd(1) < p, n = handTo(), L = G.u.filter(u => !u.team && u.troop && alive(u)); if (!n) return; ui = null; L.forEach((u, i) => { if (rnd(1) < (won ? .15 : .35)) { u.st = 'dead'; u.n = 59; } }); if (won) for (const u of foes()) { u.st = 'dead'; u.n = 30; } G.zones = []; G.shots = []; G.wave = won ? [] : G.wave;
+  const land = G.land || G.out || 'home', p = handOdds(), won = rnd(1) < p, n = handTo(), L = G.u.filter(u => !u.team && u.troop && alive(u)); if (!n) return; ui = null; L.forEach((u, i) => { if (rnd(1) < (won ? .15 : .35)) { u.st = 'dead'; u.n = 59; } }); if (won) for (const u of foes()) { u.st = 'dead'; u.n = 30; } G.zones = []; G.shots = []; G.wave = won ? [] : G.wave;
+  const lost2 = L.filter(u => !alive(u)).length;
+  G.show.push(() => {
+    ui = { k: 'menu', title: won ? `${n} won` : `${n} fell back`, text: `${RG[land].n}. ${lost2 ? lost2 + ' fighters went down.' : 'Everyone made it back.'}`, opts: [['Go on', () => { ui = null; }]] };
+  });
   if (G.war) { if (won) { toast(`${n} finishes it.`, 240); took(G.land); } else goHome(); } else if (won) { endRaid(1); toast(`${n} holds.`, 240); } else lost();
 }
 
