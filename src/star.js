@@ -24,14 +24,14 @@ MAKE.moondome = () => { const v = vox(56, 32, 56); for (let y = 0; y < 28; y++) 
 MAKE.earthball = () => { const v = vox(48, 48, 48); ball(v, 24, 24, 24, 22, (x, y, z) => hx(VN2(x * .16 + z * .1, y * .16) > .56 ? '#5f9a52*' : VN2(x * .1, y * .2 + 9) > .66 ? '#f2f6f8*' : '#3f7fc0*'), 1); return verts(v, { at: [24, 24, 24] }); };
 function beamShot(u, s) { s.beam = 1; (G.beams = G.beams || []).push({ x: u.x, z: u.z, X: s.x + s.vx * s.n, Z: s.z + s.vz * s.n, n: 9, team: u.team, y: u.k === 'drone' ? 30 : 15 }); }
 function callLance(x, z) { (G.lances = G.lances || []).push({ x, z, n: 78 }); runStrip(x, z).forEach(([X, Z], i) => drop(X, Z, 34, 44 + i * 9, 150, { ours: 1, ball: 1, lance: 1 })); sfx('tell'); }
-const PODK = ['raider', 'archer', 'raider'];
+const PODK = ['raider', 'archer', 'raider', 'archer'];
 function starTick() {
   if (G.beams) G.beams = G.beams.filter(b => --b.n > 0);
   if (G.lances) { for (const l of G.lances) if (--l.n === 0) for (const [i, w] of [...B]) { const [x, z] = mid(i); if (w.e && Math.abs(x - l.x) < 44 && Math.abs(z - l.z) < 110) hitBuild(i, 240); } G.lances = G.lances.filter(l => l.n > 0); }
   if (!space() || !(G.land || G.raid)) { G.pods = null; G.podN = 0; return; } const h = G.war?.h || G.by; if (!HOUSE[h] || militaryAge(h) < 4) return;
-  if (G.podAt === undefined || G.podAt < G.t - 60) G.podAt = G.t + 700 + rnd(300) | 0;
-  if (G.t >= G.podAt) { G.podAt = G.t + 900 + rnd(500) | 0; const n = foes().length; if (n > 6 && n < 34 && (G.podN || 0) < (h === 'kept' ? 4 : 2) && up(G.p)) { G.podN = (G.podN || 0) + 1; const [x, z] = near([clamp(G.p.x + (rnd(1) < .5 ? -1 : 1) * (70 + rnd(60)), 60, W - 60), clamp(G.p.z - 40 - rnd(70), 100, H - 90)], 1); (G.pods = G.pods || []).push({ x, z, n: 96 }); drop(x, z, 30, 96, 24, { ball: 1 }); sfx('tell'); hint('pod', 'Something is falling on you. Get out of the circle, then hit them as they climb out.'); } }
-  for (const p of G.pods || []) if (--p.n === 0) PODK.forEach((k, i) => { const [x, z] = near([p.x + (i - 1) * 22, p.z + 20], 1); G.u.push(foe(k, x, z, G.raid ? { raid: 1 } : { home: [x, z], mad: 1 })); }); if (G.pods) G.pods = G.pods.filter(p => p.n > -900);
+  if (G.podAt === undefined || G.podAt < G.t - 60) G.podAt = G.t + (h === 'kept' ? 420 : 700) + rnd(300) | 0;
+  if (G.t >= G.podAt) { G.podAt = G.t + (h === 'kept' ? 460 : 900) + rnd(400) | 0; const n = foes().length; if (n > 6 && n < 44 && (G.podN || 0) < (h === 'kept' ? 5 : 2) && up(G.p)) { G.podN = (G.podN || 0) + 1; const [x, z] = near([clamp(G.p.x + (rnd(1) < .5 ? -1 : 1) * (70 + rnd(60)), 60, W - 60), clamp(G.p.z - 40 - rnd(70), 100, H - 90)], 1); (G.pods = G.pods || []).push({ x, z, n: 96 }); drop(x, z, 30, 96, 24, { ball: 1 }); sfx('tell'); hint('pod', 'Something is falling on you. Get out of the circle, then hit them as they climb out.'); } }
+  for (const p of G.pods || []) if (--p.n === 0) PODK.forEach((k, i) => { const [x, z] = near([p.x + (i - 1.5) * 20, p.z + 20], 1); G.u.push(foe(k, x, z, G.raid ? { raid: 1 } : { home: [x, z], mad: 1 })); }); if (G.pods) G.pods = G.pods.filter(p => p.n > -900);
 }
 function drawStar(u) {
   if (u.k === 'drone') { const dn = u.st === 'dead' ? Math.max(3, 30 - u.n) : 30 + Math.sin(frames * .09 + u.x) * 3; addM('drone', X4.of(X4.t(u.x, dn, u.z), X4.y(u.yaw + frames * .02)), NOFX, u.flash > 3 ? [1, 1, 1, .6] : u.team ? NOTINT : [.25, .4, .75, .35]); cube(u.x, 2, u.z, 12, .5, 12, [.1, .1, .14]); health(u, 44); return 1; }
