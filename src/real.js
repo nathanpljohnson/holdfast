@@ -4,7 +4,7 @@ const spotOf = (w, t = gal().t) => ellip(PATHS[w], keplr(PATHS[w], t - (gal().t0
 const gapOf = (a, b, t = gal().t, t2 = t) => { const p = spotOf(a, t), q = spotOf(b, t2); return hyp(p[0] - q[0], p[1] - q[1]); };
 function tripT(a, b, hard, t = gal().t) { const v = hard ? 74 : 38; for (let n = 1; n < 9; n++) if (gapOf(a, b, t, t + n) <= n * v) return n; return 9; }
 function windowOf(a, b, hard) { const now = tripT(a, b, hard); for (let k = 1; k < 9; k++) { const n = tripT(a, b, hard, gal().t + k); if (n < now && n + k <= now + 3) return [k, n]; } return null; }
-const wellOf = w => w === 'sky' && gal().w.sky.o === 'us' ? 0 : WELL[w] || 1, fuelOf = (w, n, hard) => Math.ceil(n * wellOf(w) * (hard && swarmN() < 50 ? 3 : 1)), lagOf = w => Math.round(gapOf('home', w) * .2), JUNKN = j => j > 6 ? 'A lot. Ships here keep getting hit' : j > 3 ? 'Some. It hits ships and landings' : 'A little';
+const wellOf = w => w === 'sky' && gal().w.sky.o === 'us' ? 0 : WELL[w] || 1, fuelOf = (w, n, hard) => freeFuel(w) ? 0 : Math.ceil(n * wellOf(w) * (hard && swarmN() < 50 ? 3 : 1)), lagOf = w => Math.round(gapOf('home', w) * .2), JUNKN = j => j > 6 ? 'A lot. Ships here keep getting hit' : j > 3 ? 'Some. It hits ships and landings' : 'A little';
 const addJunk = (w, n) => { const q = gal().w[w]; q.junk = clamp((q.junk || 0) + n, 0, 10); }, seen4 = (m, p) => p === 'us' || p !== 'veil' || m.t1 - gal().t < 2, comingTo = w => gal().mv.filter(m => m.to === w && seen4(m, m.p));
 const seasonsN = n => n === 1 ? '1 season' : `${n} seasons`, nearUs = w => worldsOf('us').filter(z => z !== w).sort((a, b) => tripT(w, a) - tripT(w, b))[0];
 const ROCKC = { oil: 60, iron: 40 };
