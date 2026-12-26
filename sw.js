@@ -1,4 +1,4 @@
-const V='holdfast-314d4f821b';
+const V='holdfast-e0349a3e3d';
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>Promise.all(['./','index.html','manifest.json','icon.png'].map(async u=>{const r=await fetch(u+'?'+V,{cache:'reload'});if(!r.ok||u!=='manifest.json'&&u!=='icon.png'&&!(await r.clone().text()).includes('Version '+V.slice(9,13)))throw 0;await c.put(u,r);}))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>{const old=k.filter(n=>n.startsWith('holdfast-')&&n!==V);return Promise.all(old.map(n=>caches.delete(n))).then(()=>self.clients.claim()).then(()=>{if(old.length)self.clients.matchAll({type:'window'}).then(L=>L.forEach(c=>c.navigate(c.url).catch(()=>{})));});})));
 self.addEventListener('fetch',e=>{if(e.request.method==='GET')e.respondWith(caches.match(e.request,{ignoreSearch:true}).then(r=>r||fetch(e.request)));});
