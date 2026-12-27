@@ -42,16 +42,16 @@ function labCitySize(e, n) {
 function labCityNext() { const n = prov('salt').town; labCitySize(n === 4 ? (era() + 1) % 5 : era(), n === 4 ? 1 : n + 1); }
 const labBattlePressure = () => ({ big: 1.28, planes: 1.10, siege: 1.08 })[LAB] || 1;
 const labBy = id => LABS.find(q => q.id === id);
-function labStart(q) { LAB = q.id; titleOn = false; const go = q.go(); G.cam = 0; G.toast = null; G.card = null; say(q.t, go); }
+function labStart(q) { LAB = q.id; PACE9 = { n: 0, t: 0, s: 0, w: 0 }; titleOn = false; const go = q.go(); G.cam = 0; G.toast = null; G.card = null; say(q.t, go); }
 function labList(msg) {
   const N = labNotes(), n = LABS.filter(q => N[q.id]).length; ui = { k: 'menu', shop: 'lab', title: 'Testing mode', text: msg || 'Short scenes to try. Your real hall is safe and isn\'t touched. Play one, tap Finish, and answer a few questions.', opts: [
-    ...(n ? [[`Copy my answers (${n})`, labCopy, { sub: 'Then paste them into our chat.' }]] : []), ...LABS.map(q => [q.n, () => labStart(q), { sub: N[q.id] ? 'Answered. Tap to play it again.' : q.d }]), ['Back', () => { ui = null; title(); }]] };
+    ...(n ? [[`Copy my answers (${n})`, labCopy, { sub: 'Then paste them into our chat.' }]] : []), ['Space tests', () => labSpace(), { sub: `${LABS.filter(q => q.sp && N[q.id]).length} of ${LABS.filter(q => q.sp).length} done. Everything from the space part.` }], ...LABS.filter(q => !q.sp).map(q => [q.n, () => labStart(q), { sub: N[q.id] ? 'Answered. Tap to play it again.' : q.d }]), ['Back', () => { ui = null; title(); }]] };
 }
 function labDone() { if (!LAB || G.trip) return; const q = labBy(LAB); ui = { k: 'menu', title: q.n, text: 'Finished with this one?', opts: [['Yes, ask me about it', () => labAsk(q, 0, [])], ['Start it again', () => labStart(q)], ['Keep playing', () => { ui = null; }], ['Leave without answering', labLeave]] }; }
-function labLeave(msg) { ui = null; title(); labList(typeof msg === 'string' ? msg : ''); }
-function labAsk(q, i, A) {
-  if (i < q.q.length) { const [t, L] = q.q[i]; ui = { k: 'menu', title: q.n, text: t, opts: L.map(a => [a, () => labAsk(q, i + 1, [...A, [t, a]])]) }; return; }
-  ui = { k: 'note', title: 'Anything else?', text: 'What was good, bad or confusing? You can skip this.', v: '', opts: [['Save my answers', () => { const N = labNotes(), v = $('#note') ? $('#note').value.trim() : ''; N[q.id] = { a: A, note: v }; try { localStorage.setItem(NOTES, JSON.stringify(N)); } catch (e) {} labLeave('Saved. Try another one, or copy your answers and paste them into our chat.'); }]] };
+function labLeave(msg) { const q = labBy(LAB), m = typeof msg === 'string' ? msg : ''; ui = null; title(); q && q.sp ? labSpace(q.sp, m) : labList(m); }
+function labAsk(q, i, A, p = paceText(PACE9)) {
+  if (i < q.q.length) { const [t, L] = q.q[i]; ui = { k: 'menu', title: q.n, text: t, opts: L.map(a => [a, () => labAsk(q, i + 1, [...A, [t, a]], p)]) }; return; }
+  ui = { k: 'note', title: 'Anything else?', text: 'What was good, bad or confusing? You can skip this.', v: '', opts: [['Save my answers', () => { const N = labNotes(), v = $('#note') ? $('#note').value.trim() : ''; N[q.id] = { a: A, note: v, p }; try { localStorage.setItem(NOTES, JSON.stringify(N)); } catch (e) {} labLeave('Saved. Try another one, or copy your answers and paste them into our chat.'); }]] };
 }
-const labText = () => { const N = labNotes(); return ['Holdfast test answers', ...LABS.filter(q => N[q.id]).map(q => [`\n${q.n}`, ...N[q.id].a.map(([t, a]) => `- ${t} ${a}`), ...(N[q.id].note ? [`- Note: ${N[q.id].note}`] : [])].join('\n'))].join('\n'); };
-function labCopy() { const t = labText(), here = () => ui && ui.shop === 'lab', hand = () => { ui = { k: 'note', title: 'Copy this', text: 'Press and hold the text, choose Select All, then Copy.', v: t, opts: [['Back', () => labList()]] }; }; try { navigator.clipboard.writeText(t).then(() => here() && labList('Copied. Now paste it into our chat.'), () => here() && hand()); } catch (e) { hand(); } }
+const labText = () => { const N = labNotes(); return ['Holdfast test answers', ...LABS.filter(q => N[q.id]).map(q => [`\n${q.n}`, ...N[q.id].a.map(([t, a]) => `- ${t} ${a}`), ...(N[q.id].p ? [`- ${N[q.id].p}`] : []), ...(N[q.id].note ? [`- Note: ${N[q.id].note}`] : [])].join('\n'))].join('\n'); };
+function labCopy() { const t = labText(), here = () => ui && String(ui.shop).startsWith('lab'), hand = () => { ui = { k: 'note', title: 'Copy this', text: 'Press and hold the text, choose Select All, then Copy.', v: t, opts: [['Back', () => labList()]] }; }; try { navigator.clipboard.writeText(t).then(() => here() && (ui.shop === 'labspace' ? labSpace(null, 'Copied. Now paste it into our chat.') : labList('Copied. Now paste it into our chat.')), () => here() && hand()); } catch (e) { hand(); } }
