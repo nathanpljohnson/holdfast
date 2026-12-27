@@ -44,5 +44,5 @@ function trim9(w, H, b) {
 const norm9 = t => t.replace(/[0-9]+/g, '#').replace(/#(st|nd|rd|th)/g, '#');
 function fold9(rep) {
   const K = gal(); if (!K) return rep; const M = K.rl = K.rl || {}, U = K.us9, out = [], old = [], use = []; K.us9 = null; for (const t of rep) { const n = norm9(t), was = M[n]; M[n] = K.t; (was !== undefined && K.t - was < 3 ? old : out).push(t); } for (const n in M) if (K.t - M[n] > 3) delete M[n];
-  if (U) { const L = [U.pay ? `${U.pay} silver to keep your ships flying` : '', U.bl ? `${U.bl} silver lost because ${U.by} has Home blocked` : '', U.trib || '', U.big || ''].filter(Boolean); if (L.length) use.push(`The usual: ${L.join(', and ')}.`); } const R9 = [...out, ...use, ...old]; R9.fold = [out, use, old]; return R9;
+  if (U) { const L = [U.pay ? `${U.pay} silver to keep your ships flying` : '', U.bl ? `${U.bl} silver lost because ${U.by} has Home blocked` : '', U.trib || '', U.big || '', U.cold || ''].filter(Boolean); if (L.length) use.push(`The usual: ${L.join(', and ')}.`); } const R9 = [...out, ...use, ...old]; R9.fold = [out, use, old]; return R9;
 }

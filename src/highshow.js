@@ -6,7 +6,7 @@ function drawCities(o, f, T, sheet) {
   const L = K.lane; if (L && !sheet && !WD[L.w].hid) { const [x, z] = at3(L.w, f.t), R = big3(L.w); for (let i = 0; i < 9; i++) { const a = hash(i, 51) * 6.28, u = (T * (.05 + hash(i, 52) * .03) + hash(i, 53)) % 1, r = R * 1.5 + Math.abs(u - .5) * 2 * R * 5.5, b = a + (u > .5 ? 2.2 + hash(i, 54) : 0), X = x + Math.sin(b) * r, Z = z + Math.cos(b) * r, y9 = b + (u > .5 ? 0 : 3.14); cube(X, 4, Z, 2.6 * U, 2.4 * U, 6 * U, [[.85, .55, .25], [.4, .65, .75], [.8, .76, .45]][i % 3], .2, y9); cube(X - Math.sin(y9) * 4 * U, 4, Z - Math.cos(y9) * 4 * U, 1.4 * U, 1.4 * U, 2.4 * U, [1, .75, .35], 1.8, y9); } }
 }
 function drawHigh(o, f, T, lab, sheet) {
-  drawCities(o, f, T, sheet);
+  drawCities(o, f, T, sheet); if (visOn() && !sheet) drawVisitor(o, f, T, lab);
   const K = gal(), U = PS3, A = K.aim, puff = (x, y, z, r, c, a) => o.puffs.push(x, y, z, r, ...c, a, 0, 1), beam = (p, q, w, c, e, n = 0) => { rod(p, q, w, c, e); if (n) for (let i = 1; i < n; i++) puff(p.x + (q.x - p.x) * i / n, p.y + (q.y - p.y) * i / n, p.z + (q.z - p.z) * i / n, w * 3.2, c, .1); };
   for (const w of seen5()) {
     const q = K.w[w], [x, z] = at3(w, f.t), R = big3(w), near = !sheet || f.sel === w; if (!near && sheet) continue;
@@ -39,4 +39,16 @@ function drawLanders(o, T) {
     t(0, 0, 0, 34, 16, 26, [.42, .44, .5]); t(0, 11, -2, 22, 9, 18, [.3, .31, .37]); t(0, 4, 13.4, 14, 5, 1, col, [0, .7, 0, 0]); t(0, -5, 14, 12, 8, 1, [.08, .07, .1]); for (const s of [-1, 1]) { t(s * 18, -4, 9, 4, 18, 4, [.24, .25, .3]); t(s * 18, -4, -9, 4, 18, 4, [.24, .25, .3]); t(s * 19, 5, 0, 5, 7, 20, col); t(s * 12, 12, 10, 3, 3, 1, [1, .85, .5], [0, 1.4, 0, 0]); }
     if (!fire && y < 1) addM('cube', X4.of(X4.t(x, 5, z + 21), X4.x(.45), X4.s(12, 1, 15)), [0, 0, .5, 0], [.34, .35, .41, 1]); if (fire) { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) puffAt(o, x + s * 11, by - 12 - k * 7, z, 9 - k * 1.4, [1.6, .9 - k * .14, .4], .55 - k * .1, 1, i * 7 + k); if (y < 70) for (let k = 0; k < 5; k++) { const a = k * 1.26 + T * .05, r = 18 + (T * 1.3 + k * 9) % 34; puffAt(o, x + Math.cos(a) * r, 5, z + Math.sin(a) * r, 12, [.5, .46, .4], .3 * (1 - y / 70), 0, k + i * 5); } }
   });
+}
+
+function drawGuest(o, x, y, z, s, yaw, T, fire) {
+  const sx = Math.sin(yaw), sz = Math.cos(yaw), at9 = (u, a = 0, r = 0) => [x + sx * u * s + sz * Math.cos(a) * r * s, y + Math.sin(a) * r * s, z + sz * u * s - sx * Math.cos(a) * r * s], box = (u, a, r, w, h, d, c, em = 0) => { const p = at9(u, a, r); addM('cube', X4.of(X4.t(...p), X4.y(yaw), X4.z(-a), X4.s(w * s, h * s, d * s)), [0, em, .5, 0], [...c, 1]); };
+  for (let i = -8; i <= 8; i++) { const w = 5 - Math.abs(i) * .16; box(i * 6, 0, 0, w, w, 5.4, i % 2 ? [.2, .22, .25] : [.29, .31, .34]); if (i % 2) for (const e of [0, 1.57, 3.14, 4.71]) box(i * 6, e, w * .62, .9, 1.6, 4.4, [.5, .95, .7], .9 + Math.sin(T * 1.5 + i) * .4); }
+  for (const [u, r, v] of [[-26, 19, .22], [-4, 25, -.16], [17, 17, .28]]) { const n = 26; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + T * v; box(u, a, r, 3.2, r * .25, 5.6, i % 3 ? [.33, .35, .39] : [.24, .26, .3]); if (i % 2) box(u, a, r + 1.7, .5, r * .13, 3.4, [.7, 1, .82], 1.5); } for (let i = 0; i < 4; i++) { const a = i * 1.571 + T * v; box(u, a, r * .5, r * .9, .9, .9, [.26, .28, .31]); } }
+  for (let i = 0; i < 8; i++) { const a = i * .785 + T * .05; box(52, a, 8, 5, 1.8, 15, [.4, .42, .45]); box(60, a, 9.4, 2, 1, 3.6, [1, .55, .3], fire ? 2 : .4); } box(46, 0, 0, 11, 11, 7, [.18, .19, .22]); for (let i = 0; i < 16; i++) box(-52 - hash(i, 71) * 12, hash(i, 72) * 6.28, hash(i, 73) * 9, 2 + hash(i, 74) * 4, 2 + hash(i, 75) * 4, 5, [.23, .25, .28]);
+  if (fire) for (let i = 0; i < 26; i++) { const u = 62 + i * 5.2, p = at9(u, 0, 0), k = 1 - i / 26; o.puffs.push(p[0], p[1], p[2], (9 + i * .9) * s, .55 + k * .9, .8 + k * .5, 1.3, .1 + k * .45, i, 1); }
+}
+function drawVisitor(o, f, T, lab) {
+  const K = gal(), V = K.vis, u = clamp((f.t - V.t0) / (V.t1 - V.t0), 0, 1), e = 1 - (1 - u) ** 2, U = PS3, [hx, hz] = at3('home', f.t), far = RIM4 * SKW * 1.12, R = big3('home'), gx = hx + Math.sin(V.a) * R * 5.5, gz = hz + Math.cos(V.a) * R * 5.5, x = lerp3(Math.sin(V.a) * far, gx, e), z = lerp3(Math.cos(V.a) * far, gz, e), yaw = Math.atan2(hx - x, hz - z), s = (1.15 + .55 * e) * Math.max(U, .55); drawGuest(o, x, 14, z, s, u < 1 ? yaw : yaw + 1.2, T, u < 1);
+  for (let i = 0; i < 60; i++) { const v = hash(i, 81), a = yaw + (hash(i, 82) - .5) * 1.1, r = (70 + v * 170) * s; if (u < 1) cube(x + Math.sin(a) * r, (hash(i, 83) - .5) * 40 * s, z + Math.cos(a) * r, 1.4 * U, 1.2 * U, 1.8 * U, [.42, .36, .3], .1, i); } lab(x, z + 40 * s, u < 1 ? `Here in ${visLeft()}` : 'It\'s here');
 }
