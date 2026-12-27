@@ -1,4 +1,4 @@
-const CL3 = 8, VIEWL = { zm: 1.7, x: 0, z: 0 }, LX = r => ((overSea(r) ? RG[r].x - 104 : RG[r].x) - 50) * CL3, LZ = r => (RG[r].y - 65) * CL3;
+
 const LTOP = { vale: ['#7fae52', '#6f9f4a'], wood: ['#557f42', '#4b7340'], plain: ['#c6b356', '#b9a44c'], hill: ['#93a05c', '#86934f'], fen: ['#6a9060', '#5d8458'], coast: ['#9fb862', '#91ac58'], city: ['#a8a878', '#9a9a6c'], moon: ['#a3a3b0', '#9494a2'] };
 let land9 = null;
 const keys3 = pg => pg === 2 ? MK : [...RK.filter(r => !overSea(r) && !offWorld(r)), ...(overOn() ? OK2 : [])];
