@@ -7,16 +7,16 @@ const SEATS = {
   pell: { n: 'Nan Pell', j: 'teaches the children', l: { song: 2, open: 2, drill: -2, rest: 1, coin: 0, air: 1, dig: -1, watch: 1, fuel: 0, lamps: 1 }, w: ['lab', 'gift'] },
   crane: { n: 'Hob Crane', j: 'runs the shop', l: { coin: 2, fuel: 1, dig: 2, rest: -2, song: -1, open: 1, air: 0, drill: 0, watch: 0, lamps: -1 }, w: ['pay', 'oil'] }
 }, SEATK = Object.keys(SEATS), LAWS = {
-  air: { n: 'Air is free', d: 'Your moon base starts with air for 3 more rooms. You pay 6 silver a season.' },
+  air: { n: 'Air is free', get d() { return `Your moon base starts with air for 3 more rooms. You pay ${rich9(6, .08, .01)} silver a season.`; } },
   watch: { n: 'Somebody always looks up', d: 'One less rock hits the base each season.' },
   open: { n: 'The door stays open', d: '+3 people a season. They eat 6 food.' },
   drill: { n: 'Everybody learns to fly', d: 'One more group of ships in every ship battle. You pay 8 food a season.' },
   fuel: { n: 'Free fuel for pilots', d: 'Flying to a moon land costs nothing.' },
   lamps: { n: 'Bigger batteries', d: 'Each battery runs 7 rooms at night, not 4.' },
-  coin: { n: 'A tax on everything', d: '+18 silver a season. Everybody on the council likes you a bit less, once.' },
+  coin: { n: 'A tax on everything', get d() { return `+${rich9(18, .3, 0)} silver a season. Everybody on the council likes you a bit less every year it lasts.`; } },
   dig: { n: 'Dig deeper', d: 'Mines make twice as much. One more rock hits the base each season.' },
   rest: { n: 'One day off a week', d: 'Your moon lands stay calm. Moon lands make a little less.' },
-  song: { n: 'Everybody gets a song', d: '+10 learning a season.' }
+  song: { n: 'Everybody gets a song', get d() { return `+${rich9(10, .25, 0, 'learn')} learning a season.`; } }
 }, LAWK = Object.keys(LAWS), lawOn = k => !!(S.R && S.R.moot && S.R.moot.law.includes(k)), LAWMAX = 3;
 const working = k => { if (!S.R.base) return 0; const s = baseState(false); return Object.keys(s.st).filter(i => S.R.base.c[i] === k).length; };
 const VOWS = {
@@ -34,11 +34,11 @@ function vowFly() { if (S.R.moot) for (const v of S.R.moot.vow) if (v.w === 'fly
 function mootVote() { const M = S.R.moot, l = M.pick, yes = SEATK.filter(k => lean(k, l) > 0), won = yes.length > 3; M.next = S.R.t + 2; M.sw = {}; M.pick = null; if (won) { if (M.drop) M.law = M.law.filter(q => q !== M.drop); M.law.push(l); if (l === 'coin') for (const k of SEATK) M.s[k].m -= .5; sfx('level'); } else sfx('die'); M.drop = null; save(); ui = null; say([`${yes.length} say yes. ${7 - yes.length} say no.`, won ? `"${LAWS[l].n}" is the law now.${l === 'song' ? ' Somebody has already started writing theirs.' : ''}` : `"${LAWS[l].n}" doesn't pass. ${SEATS[SEATK.find(k => !yes.includes(k))].n} looks pleased.`], () => openRealm('moot')); }
 function homeRule() { const M = S.R.moot, L = MK.filter(r => prov(r).o === 'us' && r !== 'rim'); return SEATK.filter(k => M.s[k].m < -2).length > 3 && L.length ? L[rnd(L.length) | 0] : null; }
 function mootTurn(rep) {
-  if (!mootOK()) return; const fresh = !S.R.moot, M = mootFix(); if (fresh) { rep.push('The people on the moon have started a council. There are seven of them. Look for it on the moon map.'); return; } if (lawOn('air')) S.silver = Math.max(0, S.silver - 6); if (lawOn('drill')) S.food = Math.max(0, S.food - 8); if (lawOn('open')) S.food = Math.max(0, S.food - 6); if (lawOn('rest')) for (const r of MK) if (prov(r).o === 'us') prov(r).calm = Math.max(prov(r).calm, 70);
+  if (!mootOK()) return; const fresh = !S.R.moot, M = mootFix(); if (fresh) { rep.push('The people on the moon have started a council. There are seven of them. Look for it on the moon map.'); return; } if (lawOn('air')) S.silver = Math.max(0, S.silver - rich9(6, .08, .01)); if (lawOn('coin') && S.R.t % 4 === 0) for (const k of SEATK) M.s[k].m = Math.max(-5, M.s[k].m - .4); if (lawOn('drill')) S.food = Math.max(0, S.food - 8); if (lawOn('open')) S.food = Math.max(0, S.food - 6); if (lawOn('rest')) for (const r of MK) if (prov(r).o === 'us') prov(r).calm = Math.max(prov(r).calm, 70);
   for (const v of [...M.vow]) { const V = VOWS[v.w]; if (V.ok && !V.end && V.ok(v)) { vowKept(v); rep.push(`You kept your promise to ${SEATS[v.k].n}.`); } else if (S.R.t >= v.due) { if (V.end && V.ok(v)) { vowKept(v); rep.push(`You kept your promise to ${SEATS[v.k].n}.`); } else { vowBroke(v); rep.push(`You broke your promise to ${SEATS[v.k].n}. The whole council heard about it.`); } } }
   const r = homeRule(); if (r) { if (!M.warn) { M.warn = S.R.t; rep.push('Four people on the moon council want to run things without you. Keep a promise, quickly.'); } else if (S.R.t > M.warn + 1) { seize(r, 'rebel'); M.warn = 0; for (const k of SEATK) M.s[k].m += 1.5; rep.push(`${RG[r].n} has put up its own flag.`); } } else M.warn = 0; if (S.R.t === M.next) rep.push('The moon council is ready to vote on something new.');
 }
-const lawMakes = () => { const o = {}; if (!S.R || !S.R.moot) return o; if (lawOn('coin')) o.silver = 18; if (lawOn('open')) o.folk = 3; if (lawOn('song')) o.learn = 10; return o; };
+const lawMakes = () => { const o = {}; if (!S.R || !S.R.moot) return o; if (lawOn('coin')) o.silver = rich9(18, .3, 0); if (lawOn('open')) o.folk = 3; if (lawOn('song')) o.learn = rich9(10, .25, 0, 'learn'); return o; };
 function mootTab(b, u) {
   const M = mootFix(), l = M.pick, H = [], back = b('Back to the moon', () => openRealm('map', null, { far: 2 })), O = u.opts;
   if (u.sel === 'law') { H.push('<p>Pick a law to put to them. Four of the seven have to say yes.</p>'); for (const k of LAWK) if (!M.law.includes(k)) H.push(b(LAWS[k].n, () => { M.pick = k; M.drop = null; M.sw = {}; if (M.law.length >= LAWMAX) openRealm('moot', 'drop'); else openRealm('moot'); }, { sub: `${LAWS[k].d} ${SEATK.filter(s => lean(s, k) > 0).length} would say yes today.` })); return listOf(null, H) + `<div class="opts">${b('Not now', () => openRealm('moot'))}</div>`; }
