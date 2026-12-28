@@ -101,7 +101,7 @@ function flyRows(b, r) {
 }
 function flyGo(r) { if (!lawOn('fuel')) { if (!afford(FUEL)) return; spend(FUEL); } save(); ui = null; say(FLY[r].t, () => { ui = null; flyStart(r, flyDone); card(RG[r].n, FLY[r].n); hint('fly', 'The dots show where you\'ll drift. The moon pulls you in, so fall past it to go faster.'); }); }
 function flyDone(won, f) {
-  G.cam = 0; if (LAB) return labDone(); const r = f.r; if (!won) return say([f.ship.hp <= 0 ? 'You climb out of what\'s left of the ship. Somebody comes to get you, and doesn\'t say anything for a long time.' : 'Too late. You turn the ship around and fly home.', prov(r).o === 'us' ? 'Nobody up there blames you. They\'ve all done worse.' : `${RG[r].n} is still theirs. You can try again as soon as there's fuel.`], () => { ui = null; save(); });
+  G.cam = 0; if (LAB === 'fly') return labDone(); const r = f.r; if (!won) return say([f.ship.hp <= 0 ? 'You climb out of what\'s left of the ship. Somebody comes to get you, and doesn\'t say anything for a long time.' : 'Too late. You turn the ship around and fly home.', prov(r).o === 'us' ? 'Nobody up there blames you. They\'ve all done worse.' : `${RG[r].n} is still theirs. You can try again as soon as there's fuel.`], () => { ui = null; save(); });
   vowFly(); if (prov(r).o === 'us') { const fresh = S.R.flyT !== S.R.t; S.R.flyT = S.R.t; if (fresh) { S.learn += 6; gainAll({ silver: 8 }); } card('Good flying', fresh ? '+6 learning, +8 silver' : 'Nobody up there was hurt'); sfx('level'); return save(); }
   seize(r, 'us'); did('chief'); earn(12); S.learn += 5; for (const [k, n] of Object.entries(RG[r].y0)) S[k] = (S[k] || 0) + n * 2; card(RG[r].n, 'Yours now'); mind('fight', 1); sfx('level'); save();
 }
