@@ -45,7 +45,7 @@ function cargoRaid(w) { const K = gal(), a = raidFrom(w), o = K.w[w].o; K.rdC = 
 
 function hitTab(b, w) {
   const K = gal(), D = WD[w], q = K.w[w], h = K.p[q.o], n = shipsAt(w), M6 = madeOf(), H = [line(D.n, 'From space')], war = h && h.st === 'war', over = n && holdOf(w) === 'us' && !Object.keys(q.f).some(p => p !== 'us' && q.f[p] > 0 && foesP('us', p)), up = b(`Back to ${D.n}`, () => openRealm('stars', w)), hot = q.g > 0 ? Math.round(q.g) : 0; if (!h || q.o === 'us') return sheet3([...H, up]);
-  H.push(line('Soldiers down there', hot || 'None'), line('In their sky', [q.las ? `${q.las > 1 ? q.las + ' sky lasers' : 'A sky laser'}` : '', q.junk > 0 ? 'junk' : '', q.belt ? `burning for ${seasonsN(q.belt)}` : ''].filter(Boolean).join(', ') || 'Nothing')); H.push(...realLine());
+  H.push(line('Soldiers down there', menOn(w)), line('In their sky', [q.las ? `${q.las > 1 ? q.las + ' sky lasers' : 'A sky laser'}` : '', q.junk > 0 ? 'junk' : '', q.belt ? `burning for ${seasonsN(q.belt)}` : ''].filter(Boolean).join(', ') || 'Nothing')); H.push(...realLine());
   if (!war) H.push(`<p>${esc(`You aren't at war with ${pn(q.o)}.`)}</p>`); else {
     if (!over) H.push('<p>Some of these need your ships overhead, with nobody else up there.</p>');
     if (raidFrom(w)) H.push(b('Raid their cargo', () => { cargoRaid(w); again(); }, { sub: 'Steals silver and slows down their shipyards. Once a season.', off: K.rdC === K.t })); H.push(...strikeRow(b, w));
