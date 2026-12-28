@@ -89,3 +89,4 @@ body:has(.menu.realm.sky) #hud{z-index:4}
 #hud #skygun{position:fixed;top:auto;bottom:calc(env(safe-area-inset-bottom) + 268px);right:14px;min-height:52px;background:#3a3f55cc}#hud #skygun.hot{background:#d9782ecc}.map3 #skygun{display:none!important}
 #hud #autodef{position:fixed;top:auto;bottom:calc(env(safe-area-inset-bottom) + 268px);right:14px;background:#465a35ed}.map3 #autodef{display:none!important}
 .did9{background:#ffffff12;border-radius:12px;padding:8px 10px!important}
+.bar9{height:9px;border-radius:9px;background:#0006;overflow:hidden;margin:7px 0 4px}.bar9 i{display:block;height:100%;background:linear-gradient(90deg,#4aa3ff,#8affc0)}.up9{color:#8affa8}.did9 small{opacity:.8}.realm .opts h3,.menu .opts h3,.list h3{grid-column:1/-1}

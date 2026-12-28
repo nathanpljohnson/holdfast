@@ -40,7 +40,8 @@ function labCitySize(e, n) {
   else card(CITY[n], AGES[3 + e]);
 }
 function labCityNext() { const n = prov('salt').town; labCitySize(n === 4 ? (era() + 1) % 5 : era(), n === 4 ? 1 : n + 1); }
-const labBattlePressure = () => ({ big: 1.28, planes: 1.10, siege: 1.08 })[LAB] || 1;
+const gritK = () => S && S.R ? 1 + .045 * (S.R.grit || 0) : 1, gritUp = n => { const R = S.R; if (!R || LAB) return; const was = R.grit || 0; R.grit = clamp(was + n, 0, 10); if (was < 4 && R.grit >= 4) hint('grit', 'You keep winning, and they\'ve noticed. They\'re sending better soldiers now.', 260); };
+const labBattlePressure = () => LAB ? ({ big: 1.42, planes: 1.10, siege: 1.08 })[LAB] || 1 : gritK();
 const labBy = id => LABS.find(q => q.id === id);
 function labStart(q) { LAB = q.id; PACE9 = { n: 0, t: 0, s: 0, w: 0 }; titleOn = false; const go = q.go(); G.cam = 0; G.toast = null; G.card = null; say(q.t, go); }
 function labList(msg) {
