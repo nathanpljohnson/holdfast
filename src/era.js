@@ -22,7 +22,7 @@ const militaryAge = h => {
 };
 const armyStyle = h => AGE_ARMS[militaryAge(h)], fortStyle = b => armyStyle(b.e ? G.war?.h || G.by : null);
 function armsFor(k, e, team) {
-  if (!e || KIND[k].boss) return k;
+  if (!e || KIND[k].boss || k === 'pod') return k;
   const a = AGE_ARMS[e];
   if (k === 'cat' || k === 'cannon') return a.gun;
   if (k === 'ram' || k === 'keg') return a.breach;

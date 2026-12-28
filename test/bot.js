@@ -1,5 +1,5 @@
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '../src/'), [, , MODE = 'rules', SEED = 1, SKILL = 'ok'] = process.argv; let q = SEED * 7919; Math.random = () => (q = (q * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
-global.localStorage = { d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } }; global.addEventListener = () => {}; global.innerWidth = 390; global.innerHeight = 844; global.$ = () => null; global.cam = { x: 320, z: 800, d: 900, f: .7 }; const code = ['gl', 'art', 'game', 'lords', 'people', 'folk', 'build', 'war', 'realm', 'learn', 'grow', 'chop', 'world', 'court', 'scout', 'field', 'city', 'crowd', 'kin', 'era', 'steam', 'sky', 'star', 'moon', 'fly', 'base', 'fleet', 'moot', 'orb', 'armada', 'real', 'stars', 'starmap', 'worlds', 'dive', 'far', 'orrery', 'site3', 'auto', 'works', 'moons', 'strike', 'high', 'paths', 'rivals', 'crew', 'cities', 'acts', 'now', 'plot', 'planet', 'map3', 'halls', 'lab', 'spacelab', 'table', 'use', 'tidy', 'shelf', 'top'].map(n => fs.readFileSync(R + n + '.js', 'utf8')).join('\n');
+global.localStorage = { d: {}, getItem(k) { return this.d[k] || null; }, setItem(k, v) { this.d[k] = v; }, removeItem(k) { delete this.d[k]; } }; global.addEventListener = () => {}; global.innerWidth = 390; global.innerHeight = 844; global.$ = () => null; global.cam = { x: 320, z: 800, d: 900, f: .7 }; const code = ['gl', 'art', 'game', 'lords', 'people', 'folk', 'build', 'war', 'realm', 'learn', 'grow', 'chop', 'world', 'court', 'scout', 'field', 'city', 'crowd', 'kin', 'era', 'steam', 'sky', 'star', 'moon', 'fly', 'base', 'fleet', 'moot', 'orb', 'armada', 'real', 'stars', 'starmap', 'worlds', 'dive', 'far', 'orrery', 'site3', 'auto', 'works', 'moons', 'strike', 'high', 'paths', 'rivals', 'crew', 'cities', 'acts', 'now', 'plot', 'planet', 'invade', 'map3', 'halls', 'lab', 'spacelab', 'table', 'use', 'tidy', 'shelf', 'top'].map(n => fs.readFileSync(R + n + '.js', 'utf8')).join('\n');
 new Function('titleOn', 'sfx', 'setTimeout', 'MODE', 'SKILL', 'SEED', code + '\n' + `
 const topFace = () => ''; let ok = 0, bad = []; const is = (n, v) => { v ? ok++ : bad.push(n); }, inp = { x: 0, y: 0, atk: 0 }, T = (n = 1) => { while (n-- > 0) { if (ui && /You reach level/.test(ui.title)) ui.opts[0][1](); if (ui) ui = null; tick(inp); } }, HL = +(process.env.HARD || 0), start = () => { newGame(); S.hard = HL; setup(); }, document = { createElement: () => ({ getContext: () => ({ fillRect() {} }), toDataURL: () => 'x' }) }, esc = String, $ = () => null, btn = ([l, , o = {}], i) => '<button>' + l + (o.sub || '') + '</button>', outline = () => {};
 const PLAY = { bad: { react: 0, wait: 46, build: 0 }, ok: { react: .45, wait: 26, build: 1 }, good: { react: .9, wait: 17, build: 1 } }[SKILL];
@@ -192,7 +192,7 @@ function peopleDeskSuite() {
   is('expanded people groups survive reload', S.R.peopleOpen.Governors === true);
   labHall(0); const R = S.R; let asks = 0;
   for (let t = 3; t <= 18; t++) { R.t = t; R.ask = R.lastAsk = null; people2([]); if (R.ask) asks++; }
-  is('requests come every four seasons at most', asks === 4);
+  is('requests come every seven seasons at most', asks === 3);
   R.c.voice = S.men[1].n; R.auto.voice = 1; R.t = 19; R.ask = { k:'mill2',g:'farm',t:19 }; R.lastAsk = null; people2([]);
   is('Speaker handles routine requests', !R.ask || !!PLEA[R.ask.k].vs);
   R.ask = { k:'quiet2',g:'farm',t:19 }; people2([]);
@@ -479,7 +479,7 @@ function tuningSuite() {
   is('confirmed run drops on the preview strip', S.oil === oil - 3 && G.zones.length === 5 && runStrip(...aim).every(([x,z]) => G.zones.some(q => q.x === x && q.z === z)));
   is('planes are tougher in the testing scene', foes()[0].max > KIND.rifle.hp);
   LAB = 'siege'; labBy('siege').go()(); ui = null;
-  is('hall defence gives two and a half minutes', S.R.prep === 9000);
+  is('hall defence gives five minutes', S.R.prep === 18000);
   is('Ready starts the defence early', readyDefense() && S.R.prep === 1);
   T(2); is('Ready leads to an actual raid', !!G.raid);
   LAB = 'big'; ui = null; labBy('big').go()(); T(30); ui = null;

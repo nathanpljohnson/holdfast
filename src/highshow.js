@@ -38,13 +38,14 @@ function drawSkyShot(f, o, T, puff, lit) {
   const s = f.spear; if (s) { const u = 1 - s.n / 46, w = (1 - u) ** 1.4; for (let i = 0; i < 9; i++) { const p = mixP(s.a, s.b, i / 9), q = mixP(s.a, s.b, (i + 1) / 9); rod(p, q, (5 + i * 5.4) * w, [1, .72 - i * .03, .4], 2.6 - i * .14); rod(p, q, (3 + i * 2.2) * w, [1, 1, .92], 3); puff(q, (26 + i * 9) * w, [1, .7, .35], .55 * w); } lit(s.b, 300, [3 * w, 2 * w, 1 * w]); if (--s.n <= 0) f.spear = null; }
 }
 
-const LANDERS = [[236, 292], [320, 246], [404, 292]];
 function drawLanders(o, T) {
-  const f = S.R && S.R.fight; if (!f || !f.by9 || G.out || G.land) return; const col = rgb(pc(f.by9)), left = G.raid ? 0 : S.R.prep || 0; LANDERS.forEach(([x, z], i) => {
-    const h = Math.max(0, left - 60 - i * 70), y = Math.min(420, h * h * .006), fire = h > 0 && y < 400, by = y + 15, t = (a, b, c, sx, sy, sz, tint, fx) => addM('cube', X4.of(X4.t(x + a, by + b, z + c), X4.s(sx, sy, sz)), fx || [0, 0, .5, 0], [...tint, 1]); if (y >= 419) return;
+  const V = G.inv, f = S.R && S.R.fight; if (!V || !f || !G.raid || G.out || G.land) return; const col = rgb(pc(f.by9)); for (const p of V.L) {
+    if (p.st !== 1 && !(p.st === 2 && p.u && alive(p.u))) continue; const { x, z, y, i } = p, by = y + 15, t = (a, b, c, sx, sy, sz, tint, fx) => addM('cube', X4.of(X4.t(x + a, by + b, z + c), X4.s(sx, sy, sz)), fx || [p.u && p.u.flash > 0 ? .8 : 0, 0, .5, 0], [...tint, 1]), fire = p.st === 1;
     t(0, 0, 0, 34, 16, 26, [.42, .44, .5]); t(0, 11, -2, 22, 9, 18, [.3, .31, .37]); t(0, 4, 13.4, 14, 5, 1, col, [0, .7, 0, 0]); t(0, -5, 14, 12, 8, 1, [.08, .07, .1]); for (const s of [-1, 1]) { t(s * 18, -4, 9, 4, 18, 4, [.24, .25, .3]); t(s * 18, -4, -9, 4, 18, 4, [.24, .25, .3]); t(s * 19, 5, 0, 5, 7, 20, col); t(s * 12, 12, 10, 3, 3, 1, [1, .85, .5], [0, 1.4, 0, 0]); }
-    if (!fire && y < 1) addM('cube', X4.of(X4.t(x, 5, z + 21), X4.x(.45), X4.s(12, 1, 15)), [0, 0, .5, 0], [.34, .35, .41, 1]); if (fire) { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) puffAt(o, x + s * 11, by - 12 - k * 7, z, 9 - k * 1.4, [1.6, .9 - k * .14, .4], .55 - k * .1, 1, i * 7 + k); if (y < 70) for (let k = 0; k < 5; k++) { const a = k * 1.26 + T * .05, r = 18 + (T * 1.3 + k * 9) % 34; puffAt(o, x + Math.cos(a) * r, 5, z + Math.sin(a) * r, 12, [.5, .46, .4], .3 * (1 - y / 70), 0, k + i * 5); } }
-  });
+    if (!fire) addM('cube', X4.of(X4.t(x, 5, z + 21), X4.x(.45), X4.s(12, 1, 15)), [0, 0, .5, 0], [.34, .35, .41, 1]); const h = fire ? p.hp : p.u.hp / p.u.max; if (h < .7) for (let k = 0; k < 3; k++) puffAt(o, x + 6, by + 14 + (T * .5 + k * 14) % 42, z, 8 + k * 2, [.14, .13, .14], .4, 0, k + i * 9);
+    if (fire) { for (const s of [-1, 1]) for (let k = 0; k < 4; k++) puffAt(o, x + s * 11, by - 12 - k * 7, z, 9 - k * 1.4, [1.6, .9 - k * .14, .4], .55 - k * .1, 1, i * 7 + k); if (y < 70) for (let k = 0; k < 5; k++) { const a = k * 1.26 + T * .05, r = 18 + (T * 1.3 + k * 9) % 34; puffAt(o, x + Math.cos(a) * r, 5, z + Math.sin(a) * r, 12, [.5, .46, .4], .3 * (1 - y / 70), 0, k + i * 5); } }
+  }
+  const s = V.shot; if (s) { const k = s.n / 26, a = [HALL.x, 78, HALL.z]; for (let i = 0; i < 26; i++) { const u = i / 25; puffAt(o, lerp3(a[0], s.x, u), lerp3(a[1], s.y, u), lerp3(a[2], s.z, u), (5 + (i % 2)) * k, [.7, 1.3, 1.8], .8 * k, 1, i); } o.lights.unshift([s.x, s.y, s.z, 220, [1.4 * k, 1.8 * k, 2.4 * k]]); }
 }
 
 function drawGuest(o, x, y, z, s, yaw, T, fire) {
