@@ -1,4 +1,6 @@
 KIND.pod = { hp: 300, dmg: 0, r: 0, wind: 1, rec: 1, cd: 150, sp: 0, s: 2, name: 'drop ship' };
+for (const l of ['', ...HK, 'corvane', 'harrow']) LOOK['pod' + (l && l !== 'corvane' ? '_' + l : '')] = LOOK['musk_' + l] || LOOK.musk;
+const pop3 = (...a) => { if (typeof burst === 'function') burst(...a); };
 const FALL9 = 300, GAP9 = 270, GUN9 = 270, SPOT9 = [[-115, -120], [120, -150], [-130, 70], [130, 90], [0, -230], [-70, 170]];
 const invNow = () => !!(S.R && S.R.fight && S.R.fight.by9 && !G.out && !G.land), invLeft = () => G && G.inv && G.raid ? G.inv.L.filter(p => p.st < 2).length : 0, invMen = () => G && G.inv ? G.inv.L.reduce((a, p) => a + (p.st < 2 ? p.men.length + 1 : p.st === 2 ? p.men.length : 0), 0) : 0;
 function invStart() {
@@ -8,7 +10,7 @@ function invStart() {
 const invFor = p => G.inv && G.inv.L.find(q => q.u === p);
 function invFire(p) {
   const V = G.inv; if (!V || !G.raid) return 0; if (V.gun < 1) { toast(`The sky gun is charging. ${Math.ceil((1 - V.gun) * GUN9 / 60)}`, 40); return 0; } p = p || V.L.filter(q => q.st === 1).sort((a, b) => a.y - b.y)[0] || V.L.filter(q => q.st === 2 && q.u && alive(q.u)).sort((a, b) => b.men.length - a.men.length || b.u.hp - a.u.hp)[0]; if (!p) { toast('Nothing to shoot at yet.', 60); return 0; }
-  V.gun = 0; V.shot = { x: p.x, y: p.y + 14, z: p.z, n: 26 }; G.shake = 6; sfx('boom'); if (p.st === 1) { p.hp -= .55; if (p.hp <= 0) { p.st = 3; V.down++; G.zones = G.zones.filter(q => q !== p.zone); burst(p.x, p.y + 10, p.z, [1.6, .8, .3]); bits(p.x, p.y, p.z, 24, ['#5a5e68', '#ffb347', '#2c2f36'], 3); toast(`Got it! ${p.men.length} soldiers never landed.`, 130); } else toast('Hit! One more will finish it.', 90); } else { hurt(p.u, Math.round(p.u.max * .34), p.x, p.z - 10, { big: 1, heavy: 1 }); drop(p.x, p.z, 44, 4, 34, { ours: 1 }); } return 1;
+  V.gun = 0; V.shot = { x: p.x, y: p.y + 14, z: p.z, n: 26 }; G.shake = 6; sfx('boom'); if (p.st === 1) { p.hp -= .55; if (p.hp <= 0) { p.st = 3; V.down++; G.zones = G.zones.filter(q => q !== p.zone); pop3(p.x, p.y + 10, p.z, [1.6, .8, .3]); bits(p.x, p.y, p.z, 24, ['#5a5e68', '#ffb347', '#2c2f36'], 3); toast(`Got it! ${p.men.length} soldiers never landed.`, 130); } else toast('Hit! One more will finish it.', 90); } else { hurt(p.u, Math.round(p.u.max * .34), p.x, p.z - 10, { big: 1, heavy: 1 }); drop(p.x, p.z, 44, 4, 34, { ours: 1 }); } return 1;
 }
 function invTap(u, v) { const V = G && G.inv; if (!V || !G.raid || ui) return 0; let b = null, d9 = 62; for (const p of V.L) if (p.st === 1 || p.st === 2 && p.u && alive(p.u)) { const [a, c] = project(p.x, p.y + 12, p.z), d = hyp((a - u) * innerWidth, (c - v) * innerHeight); if (d < d9) { d9 = d; b = p; } } return b ? (invFire(b), 1) : 0; }
 function invTick() {
@@ -16,7 +18,7 @@ function invTick() {
   for (const p of V.L) {
     if (p.st === 0 && G.wt >= p.at) { p.st = 1; p.t = FALL9; drop(p.x, p.z, 34, FALL9, 30); p.zone = G.zones[G.zones.length - 1]; sfx('charge'); }
     else if (p.st === 1) { p.y = 400 * (p.t / FALL9) ** 1.5; if (--p.t <= 0) { p.st = 2; p.y = 0; const u = foe('pod', p.x, p.z, { raid: 1 }); u.hp = Math.max(40, Math.round(u.max * p.hp)); u.yaw = Math.atan2(HALL.x - p.x, HALL.z - p.z); G.u.push(p.u = u); p.t = 40; G.shake = 9; if (!V.said) { V.said = 1; hint('pod', 'It\'s down. Your soldiers can break it, or hit it with the sky gun.'); } } }
-    else if (p.st === 2 && !alive(p.u)) { p.st = 3; V.down++; burst(p.x, 14, p.z, [1.6, .8, .3]); if (p.men.length) toast(`Wrecked, with ${p.men.length} still inside.`, 130); }
+    else if (p.st === 2 && !alive(p.u)) { p.st = 3; V.down++; pop3(p.x, 14, p.z, [1.6, .8, .3]); if (p.men.length) toast(`Wrecked, with ${p.men.length} still inside.`, 130); }
     else if (p.st === 2 && --p.t <= 0) { if (p.men.length) { const a = p.u.yaw, [x, z] = near([p.x + Math.sin(a) * 30, p.z + Math.cos(a) * 30], 1); G.u.push(foe(p.men.shift(), x, z, { raid: 1 })); bits(x, 6, z, 6, '#c9b184'); p.t = 75; } else { const q = [G.p, ...men()].filter(q => q !== G.p || up(G.p)).sort((a, b) => hyp(a.x - p.x, a.z - p.z) - hyp(b.x - p.x, b.z - p.z))[0]; if (q && hyp(q.x - p.x, q.z - p.z) < 260) drop(q.x, q.z, 22, 66, 12); p.t = 170; } }
   }
 }

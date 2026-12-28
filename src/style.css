@@ -88,3 +88,4 @@ body:has(.menu.realm.sky) #hud{z-index:4}
 .plot .pg{grid-template-columns:repeat(auto-fill,minmax(66px,1fr))}.plot .pg .pc span{min-height:0;font-size:12px}.plot .pg .pc i{color:#a9c6ff}.menu.sky .plot .pc.on i{color:#fff2d0}
 #hud #skygun{position:fixed;top:auto;bottom:calc(env(safe-area-inset-bottom) + 268px);right:14px;min-height:52px;background:#3a3f55cc}#hud #skygun.hot{background:#d9782ecc}.map3 #skygun{display:none!important}
 #hud #autodef{position:fixed;top:auto;bottom:calc(env(safe-area-inset-bottom) + 268px);right:14px;background:#465a35ed}.map3 #autodef{display:none!important}
+.did9{background:#ffffff12;border-radius:12px;padding:8px 10px!important}
